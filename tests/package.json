@@ -1,0 +1,13 @@
+{
+  "name": "amigo-secreto-tests",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 unit.test.js e2e.test.js",
+    "test:unit": "node --test unit.test.js",
+    "test:e2e": "node --test e2e.test.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

@@ -1,1 +1,1 @@
-{"version":"1.7.3","notes":"Avisos corregidos sobre los enlaces al rehacer un sorteo, y el mensaje de WhatsApp lo aclara. Arreglo: Editar justo después de copiar un enlace ya no regresa solo al detalle."}
+{"version":"1.7.4","notes":"Eliminar sorteos vuelve a funcionar. Además, la app ahora tiene pruebas automáticas antes de cada publicación."}

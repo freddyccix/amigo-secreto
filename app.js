@@ -1,4 +1,4 @@
-/* Amigo secreto v1.7.3 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.7.4 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -155,32 +155,14 @@ const saveBytes = b => idb("readwrite", s => s.put(b, "db"));
 const wipeBytes = () => idb("readwrite", s => s.delete("db"));
 
 let SQL, db;
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS draws(id INTEGER PRIMARY KEY, title TEXT, budget TEXT, date TEXT, me TEXT, logo TEXT, created_at TEXT DEFAULT (datetime('now','localtime')));
-CREATE TABLE IF NOT EXISTS participants(id INTEGER PRIMARY KEY, draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, name TEXT, code TEXT, sent INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS couples(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT);
-CREATE TABLE IF NOT EXISTS exceptions(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT, both INTEGER DEFAULT 1);`;
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function openDb(bytes) {
   if (!SQL) { await loadScript("lib/sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => "lib/" + f }); }
-  const d = new SQL.Database(bytes || undefined);
-  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA);
-  try { d.run("ALTER TABLE draws ADD COLUMN redone INTEGER DEFAULT 0"); } catch {}
-  d.run(CLEAN);
-  return d;
+  return Core.prepare(new SQL.Database(bytes || undefined));
 }
 const all = (sql, p = []) => { const st = db.prepare(sql); st.bind(p); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
 async function persist() { const b = db.export(); db.run("PRAGMA foreign_keys=ON;"); await saveBytes(b); }
-const CLEAN = `DELETE FROM participants WHERE draw_id NOT IN (SELECT id FROM draws);
-DELETE FROM couples WHERE draw_id NOT IN (SELECT id FROM draws);
-DELETE FROM exceptions WHERE draw_id NOT IN (SELECT id FROM draws);`;
-function removeDraw(id) {
-  db.run("BEGIN");
-  if (wasSent) db.run("UPDATE draws SET redone=1 WHERE id=?", [id]);
-  ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
-  db.run("DELETE FROM draws WHERE id=?", [id]);
-  db.run("COMMIT");
-}
+const removeDraw = id => Core.removeDraw(db, id);
 
 /* migra el sorteo de la versión anterior (sin base de datos) */
 function migrateOld() {
@@ -427,48 +409,8 @@ $("newBtn").onclick = () => {
   $("f").reset(); logoData = ""; uploaded = ""; linkLogo = ""; $("logoWhere").hidden = true; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("logoDel").hidden = true; $("meBox").hidden = true; $("err").hidden = true;
   EXC = []; fillEx(); loadLogos(); show("edit");
 };
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+const shuffle = Core.shuffle, assign = Core.assign;
 /* Una sola cadena: A → B → C → … → A. Nadie se regala a sí mismo ni hay parejas cerradas. */
-function assign(names, banned) {
-  const ok = (g, r) => g !== r && !banned.has(g + SEP + r);
-  const n = names.length;
-  for (let t = 0; t < 200; t++) {
-    const order = shuffle([...names]), path = [order[0]], used = new Set(path);
-    let steps = 0;
-    const go = () => {
-      if (++steps > 20000) return false;
-      if (path.length === n) return ok(path[n - 1], path[0]);
-      for (const r of shuffle(order.filter(x => !used.has(x)))) {
-        if (!ok(path[path.length - 1], r)) continue;
-        path.push(r); used.add(r);
-        if (go()) return true;
-        path.pop(); used.delete(r);
-      }
-      return false;
-    };
-    if (go()) return new Map(path.map((g, i) => [g, path[(i + 1) % n]]));
-  }
-  /* Si las excepciones impiden una sola cadena: varias cadenas, pero sin parejas cerradas. */
-  for (let t = 0; t < 200; t++) {
-    const givers = shuffle([...names]), used = new Set(), res = new Map();
-    const go = i => {
-      if (i === n) return true;
-      const g = givers[i];
-      for (const r of shuffle([...names])) {
-        if (!ok(g, r) || used.has(r) || res.get(r) === g) continue;
-        used.add(r); res.set(g, r);
-        if (go(i + 1)) return true;
-        used.delete(r); res.delete(g);
-      }
-      return false;
-    };
-    if (go(0)) return res;
-  }
-  return null;
-}
 
 $("f").addEventListener("submit", async e => {
   e.preventDefault();
@@ -493,16 +435,11 @@ $("f").addEventListener("submit", async e => {
   if (!res) return fail("Con esas excepciones no hay forma de sortear. Agrega participantes o quita alguna excepción.");
   const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
   const where = ["g", "t", "b"].filter(k => $("lw_" + k).checked).join("") || "-";
-  const wasSent = editId ? all("SELECT COUNT(*) n FROM participants WHERE draw_id=? AND sent=1", [editId])[0].n > 0 : false;
-  db.run("BEGIN");
-  let id = editId;
-  if (id) db.run("UPDATE draws SET title=?,budget=?,date=?,me=?,logo=? WHERE id=?", [title, budget, date, me, logoData, id]);
-  else { db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]); id = all("SELECT last_insert_rowid() id")[0].id; }
-  if (wasSent) db.run("UPDATE draws SET redone=1 WHERE id=?", [id]);
-  ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
-  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value, where]) + (linkLogo ? "." + linkLogo : "")]));
-  EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
-  db.run("COMMIT");
+  const id = Core.saveDraw(db, {
+    id: editId, title, budget, date, me, logo: logoData,
+    list: names.map(n => ({ name: n, code: encode([n, res.get(n), budget, date, $("logoSel").value, where]) + (linkLogo ? "." + linkLogo : "") })),
+    exc: EXC.filter(x => have.has(x.a) && have.has(x.b))
+  });
   await persist();
   setEditMode(0, false);
   await drawShow(names);
@@ -643,9 +580,7 @@ $("redoBtn").onclick = async () => {
   const names = ps.map(p => p.name), res = assign(names, banned);
   if (!res) return;
   const first = ps[0].code, logoPart = first.split(".")[1] || "", fp = decode(first) || [], siteLogo = fp[4] || "", where = fp[5] || "gt";
-  db.run("BEGIN");
-  ps.forEach(p => db.run("UPDATE participants SET code=? WHERE id=?", [encode([p.name, res.get(p.name), d.budget || "", d.date || "", siteLogo, where]) + (logoPart ? "." + logoPart : ""), p.id]));
-  db.run("COMMIT");
+  Core.tx(db, () => ps.forEach(p => db.run("UPDATE participants SET code=? WHERE id=?", [encode([p.name, res.get(p.name), d.budget || "", d.date || "", siteLogo, where]) + (logoPart ? "." + logoPart : ""), p.id])));
   await persist();
   await drawShow(names);
   openDetail(id);
@@ -660,7 +595,7 @@ function ask(msg, yes = "Sí, eliminar") {
 }
 $("allBtn").onclick = async () => {
   if (!await ask("Se borrarán todos tus sorteos de este dispositivo. Los enlaces que ya enviaste seguirán funcionando.")) return;
-  db.run("BEGIN"); ["participants", "couples", "exceptions", "draws"].forEach(t => db.run(`DELETE FROM ${t}`)); db.run("COMMIT");
+  Core.wipeAll(db);
   await persist(); renderHome();
   $("bakMsg").textContent = "Se borraron todos los sorteos.";
 };
@@ -689,7 +624,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.7.3";
+const APP_VERSION = "1.7.4";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
