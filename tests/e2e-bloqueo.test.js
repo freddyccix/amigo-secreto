@@ -64,15 +64,13 @@ test("al crear el PIN se validan largo, números y que coincidan", async () => {
   const { page, errors, close } = await firstRun();
   await page.click("#usePin");
   await page.waitForSelector("#pinForm:not([hidden])");
-  const cases = [["12", "12", /de 4 a 8 números/], ["12ab", "12ab", /de 4 a 8 números/], ["123456789", "123456789", null], ["4821", "4822", /no coinciden/]];
+  assert.equal(await page.$eval("#pin", e => e.maxLength), 8, "el campo no deja escribir más de 8");
+  const cases = [["12", "12", /de 4 a 8 números/], ["12ab", "12ab", /de 4 a 8 números/], ["4821", "4822", /no coinciden/]];
   for (const [a, b, msg] of cases) {
     await submitPin(page, a, b);
-    if (msg) {
-      await until(page, () => !document.getElementById("pinErr").hidden);
-      assert.match(await pinError(page), msg, `PIN "${a}" / "${b}"`);
-    } else {
-      assert.ok((await page.$eval("#pin", e => e.value)).length <= 8, "el campo no acepta más de 8");
-    }
+    await until(page, () => !document.getElementById("pinErr").hidden);
+    assert.match(await pinError(page), msg, `PIN "${a}" / "${b}"`);
+    await new Promise(r => setTimeout(r, 300));
     assert.ok(!(await visible(page, "#home")), `no entra con "${a}" / "${b}"`);
   }
   assert.deepEqual(errors, []);
