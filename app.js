@@ -1,4 +1,4 @@
-/* Amigo secreto v1.3.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.3.1 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -420,6 +420,7 @@ async function drawShow(names) {
   els.forEach((el, k) => setTimeout(() => el.classList.add("in"), 200 + k * 90));
   if (!skip) await wait(400 + els.length * 90 + 400);
   /* se reacomodan en otro orden alrededor del círculo */
+  els.forEach(el => el.classList.add("mv"));
   const order = shuffle(els.map((_, k) => k));
   els.forEach((el, k) => { const a = (order[k] / els.length) * Math.PI * 2 - Math.PI / 2; el.style.left = cx + Math.cos(a) * R + "px"; el.style.top = cy + Math.sin(a) * R + "px"; });
   if (!skip) await wait(1000);
@@ -541,7 +542,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.1";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";

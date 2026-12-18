@@ -124,7 +124,7 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver">Amigo secreto v1.3.0</p>
+  <p class="ver">Amigo secreto v1.3.1</p>
 </section>
 
 <!-- Nuevo sorteo -->
@@ -191,7 +191,7 @@ textarea{min-height:150px;resize:vertical}
 .links b{flex:1 1 130px;font-size:17px;font-weight:500}
 .links .ok{color:var(--pine);font-size:13px;flex-basis:100%;margin-top:-2px}
 .links button,.links a{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:14px;padding:6px 14px;min-height:40px;border-radius:999px}
-.links a{text-decoration:none;display:inline-flex;align-items:center;background:var(--pine);border-color:var(--pine);color:#F4EFE6}
+.links a{text-decoration:none;display:inline-flex;align-items:center;background:var(--pine);border-color:var(--pine);color:var(--paper)}
 .acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:18px}
 </style>
 <section id="detail" hidden>
@@ -288,11 +288,13 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .dshow .run.on{opacity:1;animation:runr 1.5s cubic-bezier(.45,0,.55,1) 2}
 @keyframes runr{to{stroke-dashoffset:-100}}
 .dshow .fade{opacity:0!important}
-.dshow .chip{position:absolute;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:7px 16px;white-space:nowrap;font-weight:500;transform:translate(-50%,-50%) translateY(14px);opacity:0;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s,left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1)}
+.dshow .chip{position:absolute;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:7px 16px;white-space:nowrap;font-weight:500;transform:translate(-50%,-50%) translateY(14px);opacity:0;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.dshow .chip.mv{transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s,left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1)}
 .dshow .chip.in{opacity:1;transform:translate(-50%,-50%)}
 .dshow .chip.go{transform:translate(-50%,-50%) scale(.3);opacity:0}
 .dshow .art .d{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;fill-opacity:0}
 .dshow .art.on .d{animation:draw 1s cubic-bezier(.65,0,.35,1) forwards,fillin .5s .8s ease forwards}
+.dshow .art{opacity:0}.dshow .art.on{opacity:1}
 .dshow .art .red{fill:var(--red)}.dshow .art .pap{fill:var(--paper)}
 .dshow .art .lidg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .dshow .art.pop .lidg{transform:translateY(-22px) rotate(-6deg)}
@@ -345,6 +347,6 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="app.js?v=1.3.0"></script>
+<script src="app.js?v=1.3.1"></script>
 </body>
 </html>
