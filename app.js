@@ -40,7 +40,8 @@ function reveal(code) {
   show("rev");
   const p = decode(code);
   if (!p) { $("bad").hidden = false; $("gift").hidden = true; $("tap").hidden = true; return; }
-  const [giver, receiver, budget, date] = p;
+  const [giver, receiver, budget, date, logo] = p;
+  if (logo && /^[a-z0-9-]+$/.test(logo)) { const src = `logos/${logo}.png`; $("badge").src = src; $("badge").hidden = false; $("toplogo").src = src; $("toplogo").hidden = false; $("badge").onerror = $("toplogo").onerror = e => e.target.hidden = true; }
   document.title = "Amigo secreto de " + giver;
   $("hi").textContent = `¡Hola, ${giver}!`;
   $("who").textContent = receiver;
@@ -212,7 +213,16 @@ function renderHome() {
 $("draws").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open); });
 
 /* nuevo sorteo */
-let logoData = "";
+let logoData = "", LOGOS = [];
+async function loadLogos() {
+  try { LOGOS = (await (await fetch("logos/logos.json", { cache: "no-cache" })).json()).filter(l => /^[a-z0-9-]+$/.test(l.id)); } catch { LOGOS = []; }
+  $("logoField").hidden = !LOGOS.length;
+  $("logoSel").innerHTML = '<option value="">Sin logo</option>' + LOGOS.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+}
+$("logoSel").addEventListener("change", () => {
+  const id = $("logoSel").value; logoData = id ? `logos/${id}.png` : "";
+  $("logoPrev").src = logoData; $("logoPrev").hidden = !id; $("logoPh").hidden = !!id;
+});
 const readNames = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
 function fillMe() {
   const cur = $("me").value;
@@ -222,22 +232,8 @@ $("names").addEventListener("input", fillMe);
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
 $("newBtn").onclick = () => {
   $("f").reset(); logoData = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
-  show("edit");
+  loadLogos(); show("edit");
 };
-$("logo").addEventListener("change", () => {
-  const file = $("logo").files[0]; if (!file) return;
-  const img = new Image();
-  img.onload = () => {
-    const s = Math.min(1, 192 / Math.max(img.width, img.height));
-    const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    logoData = c.toDataURL("image/png");
-    $("logoPrev").src = logoData; $("logoPrev").hidden = false; $("logoPh").hidden = true;
-    URL.revokeObjectURL(img.src);
-  };
-  img.src = URL.createObjectURL(file);
-});
-
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
@@ -283,7 +279,7 @@ $("f").addEventListener("submit", async e => {
   db.run("BEGIN");
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
-  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date])]));
+  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value])]));
   pairs.forEach(([a, b]) => db.run("INSERT INTO couples(draw_id,a,b) VALUES(?,?,?)", [id, a, b]));
   db.run("COMMIT");
   await persist();

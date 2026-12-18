@@ -124,10 +124,10 @@ textarea{min-height:150px;resize:vertical}
   <form class="card" id="f">
     <label for="title">Nombre del sorteo o empresa</label>
     <input id="title" placeholder="Ej.: Navidad oficina 2026" maxlength="40">
-    <div class="field logoPick">
+    <div class="field logoPick" id="logoField" hidden>
       <img id="logoPrev" class="logo" alt="" hidden><span class="ph" id="logoPh">Logo</span>
-      <div style="flex:1 1 180px"><label for="logo" style="margin:0">Logo (opcional)</label><input id="logo" type="file" accept="image/*">
-      <p class="hint">Se guarda en tu teléfono para identificar el sorteo.</p></div>
+      <div style="flex:1 1 180px"><label for="logoSel" style="margin:0">Logo en el regalo</label><select id="logoSel"></select>
+      <p class="hint">Los participantes lo verán en su regalo.</p></div>
     </div>
     <div class="field"><label for="names">Participantes (uno por línea)</label>
     <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
@@ -187,6 +187,8 @@ textarea{min-height:150px;resize:vertical}
 .gift .lid{position:absolute;bottom:112px;left:0;width:180px;height:38px;background:#ffd76e;border-radius:8px;transition:transform .9s cubic-bezier(.3,1.6,.5,1),opacity .9s}
 .gift .rb{position:absolute;left:50%;width:26px;margin-left:-13px;background:#c4142f;top:0;bottom:0}
 .gift .tag{position:absolute;left:50%;bottom:16px;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#6d0f1e;font-weight:800;font-size:13px;padding:3px 10px;border-radius:6px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.gift .badge{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 3px 0 rgba(0,0,0,.15);object-fit:contain}
+.toplogo{display:block;width:72px;height:72px;object-fit:contain;background:#fff;border-radius:16px;padding:6px;margin:0 auto 10px}
 .gift .bow{position:absolute;top:-34px;left:50%;width:80px;margin-left:-40px;height:38px}
 .gift .bow::before,.gift .bow::after{content:"";position:absolute;bottom:0;width:38px;height:34px;border:9px solid #c4142f;border-radius:50% 50% 10% 50%}
 .gift .bow::before{left:0;transform:rotate(-20deg)}.gift .bow::after{right:0;transform:scaleX(-1) rotate(-20deg)}
@@ -209,11 +211,12 @@ textarea{min-height:150px;resize:vertical}
 canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 </style>
 <section id="rev" hidden>
+  <img class="toplogo" id="toplogo" alt="" hidden>
   <h1 id="hi">¡Hola!</h1>
   <p class="sub">Tu amigo secreto te espera dentro del regalo. Que nadie esté mirando tu pantalla 👀</p>
   <div class="stage">
     <button class="gift idle" id="gift" type="button" aria-label="Abrir el regalo">
-      <span class="box"><span class="rb"></span><span class="tag" id="tag" hidden></span></span>
+      <span class="box"><span class="rb"></span><img class="badge" id="badge" alt="" hidden></span>
       <span class="lid"><span class="rb"></span><span class="bow"></span></span>
     </button>
     <div class="name" id="nm" aria-live="polite"><small>Te toca regalarle a</small><strong id="who"></strong></div>
