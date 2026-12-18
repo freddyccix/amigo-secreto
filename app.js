@@ -17,7 +17,8 @@ function encode(parts) {
   const key = rand(data.length);
   return "s" + hex(key) + hex(data.map((b, i) => b ^ key[i]));
 }
-function decode(code) {
+function decode(full) {
+  const code = full.split(".")[0];
   if (!/^s([0-9a-f]{2})+$/.test(code)) return null;
   const all = unhex(code.slice(1));
   if (all.length % 2) return null;
@@ -28,6 +29,7 @@ function decode(code) {
   } catch { return null; }
 }
 const linkFor = code => BASE + "#" + code;
+const logoOf = full => { const l = full.split(".")[1]; return l && /^[A-Za-z0-9_-]+$/.test(l) ? "data:image/jpeg;base64," + l.replace(/-/g, "+").replace(/_/g, "/") : ""; };
 
 /* ---------- vistas ---------- */
 const VIEWS = ["lock", "home", "edit", "detail", "rev", "loading"];
@@ -41,7 +43,8 @@ function reveal(code) {
   const p = decode(code);
   if (!p) { $("bad").hidden = false; $("gift").hidden = true; $("tap").hidden = true; return; }
   const [giver, receiver, budget, date, logo] = p;
-  if (logo && /^[a-z0-9-]+$/.test(logo)) { const src = `logos/${logo}.png`; $("badge").src = src; $("badge").hidden = false; $("toplogo").src = src; $("toplogo").hidden = false; $("badge").onerror = $("toplogo").onerror = e => e.target.hidden = true; }
+  const inLink = logoOf(code);
+  if (inLink || (logo && /^[a-z0-9-]+$/.test(logo))) { const src = inLink || `logos/${logo}.png`; $("badge").src = src; $("badge").hidden = false; $("toplogo").src = src; $("toplogo").hidden = false; $("badge").onerror = $("toplogo").onerror = e => e.target.hidden = true; }
   document.title = "Amigo secreto de " + giver;
   $("hi").textContent = `¡Hola, ${giver}!`;
   $("who").textContent = receiver;
@@ -239,17 +242,25 @@ async function loadLogos() {
   $("logoField").hidden = !LOGOS.length;
   $("logoSel").innerHTML = '<option value="">Sin logo</option>' + LOGOS.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
 }
-let uploaded = "";
+let uploaded = "", linkLogo = "";
+function tiny(img, px, q) {
+  const k = Math.min(1, px / Math.max(img.width, img.height)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q).split(",")[1].replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 function showLogo() { const src = uploaded || ($("logoSel").value ? `logos/${$("logoSel").value}.png` : ""); logoData = src; $("logoPrev").src = src; $("logoPrev").hidden = !src; $("logoPh").hidden = !!src; }
 $("logoSel").addEventListener("change", showLogo);
 $("logo").addEventListener("change", () => {
-  const file = $("logo").files[0]; if (!file) { uploaded = ""; return showLogo(); }
+  const file = $("logo").files[0]; if (!file) { uploaded = ""; linkLogo = ""; return showLogo(); }
   const img = new Image();
   img.onload = () => {
     const k = Math.min(1, 192 / Math.max(img.width, img.height)), c = document.createElement("canvas");
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    uploaded = c.toDataURL("image/png"); URL.revokeObjectURL(img.src); showLogo();
+    uploaded = c.toDataURL("image/png");
+    linkLogo = tiny(img, 80, .7); if (linkLogo.length > 3000) linkLogo = tiny(img, 64, .55); if (linkLogo.length > 3000) linkLogo = tiny(img, 48, .5);
+    URL.revokeObjectURL(img.src); showLogo();
   };
   img.src = URL.createObjectURL(file);
 });
@@ -283,7 +294,7 @@ $("exList").addEventListener("click", e => { const b = e.target.closest("[data-r
 $("names").addEventListener("input", () => { fillMe(); fillEx(); });
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
 $("newBtn").onclick = () => {
-  $("f").reset(); logoData = ""; uploaded = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
+  $("f").reset(); logoData = ""; uploaded = ""; linkLogo = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
   EXC = []; fillEx(); loadLogos(); show("edit");
 };
 function shuffle(a) {
@@ -331,7 +342,7 @@ $("f").addEventListener("submit", async e => {
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
   ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
-  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value])]));
+  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value]) + (linkLogo ? "." + linkLogo : "")]));
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
   await persist();
