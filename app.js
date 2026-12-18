@@ -1,4 +1,4 @@
-/* Amigo secreto v1.1.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.1.1 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -179,10 +179,10 @@ async function lockSettings() {
   $("lockMsg").textContent = `Bloqueo actual: ${now}.`;
   lockPane("lockSetup");
 }
-$("setupCancel").onclick = () => { $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono."; renderHome(); show("home"); };
+$("setupCancel").onclick = () => { $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono."; if (db) { renderHome(); show("home"); } else enterApp(); };
 $("lockBtn").onclick = lockSettings;
 $("usePin").onclick = () => { pinMode = "new"; $("pinLabel").textContent = "Crea un PIN de 4 a 8 números"; $("pin2").hidden = false; $("forgot").hidden = true; lockPane("pinForm"); $("pin").focus(); };
-$("useNone").onclick = () => { lockCfg.set({ type: "none" }); $("setupCancel").onclick(); enterApp(); };
+$("useNone").onclick = () => { lockCfg.set({ type: "none" }); enterApp(); };
 $("useKey").onclick = async () => {
   try {
     const c = await navigator.credentials.create({ publicKey: {
