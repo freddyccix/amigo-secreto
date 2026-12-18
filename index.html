@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amigo secreto</title>
+<meta name="description" content="Sorteo de amigo secreto con enlaces privados para cada participante.">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1917" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Amigo secreto">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--paper:light-dark(#F4EFE6,#1C1917);--card:light-dark(#FFFCF7,#26211D);--ink:light-dark(#1F1B17,#F1ECE3);--mut:light-dark(#6E655B,#A99F93);--line:light-dark(#E4DBCE,#3A332D);--red:light-dark(#C41E3A,#E2475F);--redsoft:light-dark(#F7E3E0,#3A1E22);--pine:light-dark(#2E5E4E,#7FBFA6);--gold:#D9A441;--soft:light-dark(#EFE7DA,#2F2924);--serif:Fraunces,Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0;letter-spacing:-.01em}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:46px;padding:10px 20px;font-weight:500}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 18px 92px}
+.card{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 1px 2px rgba(60,40,20,.04),0 12px 32px -18px rgba(60,40,20,.18)}
+.hero{text-align:center;padding:4px 0 22px}.hero h1{font-size:clamp(36px,9vw,52px)}.hero p{margin:10px auto 0;max-width:30em;color:var(--mut)}
+.art{display:block;margin:0 auto 14px;width:120px;height:auto}
+label{display:block;font-weight:500;margin:0 0 6px}
+textarea,input:not([type=checkbox]),select{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper);color:inherit;transition:border-color .2s}
+textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
+textarea{min-height:150px;resize:vertical}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+.err{color:var(--red);font-weight:500;margin:10px 0 0}
+.main{background:var(--red);color:#FFF8F2;width:100%;font-size:17px;transition:transform .15s,filter .15s}
+.main:active{transform:scale(.98)}
+.gold{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.ghost{background:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:8px 4px}
+.danger{background:transparent;color:var(--red);font-weight:500;padding:8px 4px}
+.field{margin-top:18px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.top h1{font-size:clamp(30px,7vw,40px)}
+.back{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ic{width:16px;height:16px;flex:none;color:var(--red)}
+.logo{width:52px;height:52px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
+</style>
+</head>
+<body>
+<main>
+
+<!-- Bloqueo -->
+<style>
+#lock .card{text-align:center}#lock .card>*+*{margin-top:12px}
+.pin{letter-spacing:.5em;text-align:center;font-size:24px!important}.pin::placeholder{letter-spacing:normal;font-size:16px}
+.opts{display:grid;gap:10px}
+</style>
+<section id="lock" hidden>
+  <div class="hero"><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><h1>Amigo secreto</h1><p id="lockMsg">Tus sorteos se guardan solo en este dispositivo.</p></div>
+  <div class="card" id="lockSetup" hidden>
+    <h2 style="font-size:26px">Protege tus sorteos</h2>
+    <p class="hint">Elige cómo abrir la app. Así nadie más que tome tu dispositivo ve tus sorteos.</p>
+    <div class="opts">
+      <button class="main" id="useKey" type="button" hidden>Usar huella o Face ID</button>
+      <button class="gold" id="usePin" type="button">Usar un PIN</button>
+      <button class="ghost" id="useNone" type="button">Sin bloqueo</button>
+      <button class="ghost" id="setupCancel" type="button" hidden>Cancelar</button>
+    </div>
+  </div>
+  <form class="card" id="pinForm" hidden>
+    <label for="pin" id="pinLabel">Escribe tu PIN</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+    <input id="pin2" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Repite el PIN" hidden>
+    <p class="err" id="pinErr" hidden></p>
+    <button class="main" type="submit">Entrar</button>
+    <button class="ghost" id="forgot" type="button">Olvidé mi PIN</button>
+  </form>
+  <div class="card" id="keyBox" hidden>
+    <button class="main" id="keyGo" type="button">Desbloquear con huella o Face ID</button>
+    <p class="err" id="keyErr" hidden></p>
+    <button class="ghost" id="forgot2" type="button">No puedo desbloquear</button>
+  </div>
+  <div class="card" id="wipeBox" hidden>
+    <h2 style="font-size:24px">Empezar de cero</h2>
+    <p>Esto borra todos los sorteos guardados en este dispositivo. Los enlaces que ya enviaste siguen funcionando.</p>
+    <button class="main" id="wipeYes" type="button" >Borrar todo</button>
+    <button class="ghost" id="wipeNo" type="button">Cancelar</button>
+  </div>
+</section>
+
+<!-- Inicio -->
+<style>
+.list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.sw{position:relative;border-radius:18px;overflow:hidden}
+.sw .del{visibility:hidden;position:absolute;top:0;right:0;bottom:0;width:120px;min-height:0;border-radius:0;padding:0 0 0 24px;background:var(--red);color:#FFF8F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px}
+.sw.act .del{visibility:visible}
+.sw .del svg{width:22px;height:22px}
+.sw .row{position:relative;display:flex;align-items:center;height:80px;background:var(--card);border:1px solid var(--line);border-radius:18px;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .2s;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sw .row:hover{border-color:var(--ink)}
+.item{display:flex;align-items:center;gap:14px;flex:1;height:100%;text-align:start;background:transparent;color:var(--ink);border:0;border-radius:18px;padding:0 4px 0 16px;min-height:0}
+.item .txt{flex:1;min-width:0}
+.item b,.item small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trash{flex:none;width:44px;height:44px;min-height:0;padding:0;margin-right:10px;border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center;transition:color .2s,background .2s}
+.trash:hover{color:var(--red);background:var(--redsoft)}.trash svg{width:20px;height:20px}
+.listhint{color:var(--mut);font-size:13px;text-align:center;margin:10px 0 0}
+.item .ph,.item .logo{width:48px;height:48px;border-radius:14px;background:var(--redsoft);color:var(--red);display:grid;place-items:center;flex:none}
+.item .ph svg{width:28px;height:28px}
+.item b{display:block;font-family:var(--serif);font-weight:500;font-size:19px}.item small{color:var(--mut)}
+.empty{text-align:center;padding:30px 22px}.empty .art{width:96px;color:var(--ink)}
+.empty b{font-family:var(--serif);font-weight:500;font-size:21px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px;justify-content:center}
+.bar button{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:42px;padding:8px 16px;font-size:15px}
+.newbtn{margin-bottom:18px}
+.foot{color:var(--mut);text-align:center;font-size:14px;margin:14px 0 0}
+.ver{color:var(--mut);opacity:.7;text-align:center;font-size:12px;margin:8px 0 0}
+</style>
+<section id="home" hidden>
+  <div class="top"><h1>Mis sorteos</h1></div>
+  <button class="main newbtn" id="newBtn" type="button">Nuevo sorteo</button>
+  <ul class="list" id="draws"></ul>
+  <p class="listhint" id="listHint">Desliza un sorteo a la izquierda para eliminarlo.</p>
+  <div class="card empty" id="empty" hidden><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><b>Aún no tienes sorteos.</b><p class="hint">Crea el primero y envía a cada persona su enlace por WhatsApp.</p></div>
+  <div class="bar">
+    <button type="button" id="instBtn" hidden style="background:var(--ink);color:var(--paper);border-color:var(--ink)">Instalar la app</button>
+    <button type="button" id="expBtn">Guardar respaldo</button>
+    <button type="button" id="impBtn">Restaurar respaldo</button>
+    <button type="button" id="lockBtn">Bloqueo de la app</button>
+    <button type="button" id="allBtn" style="border:0;text-decoration:underline;text-underline-offset:3px;color:var(--red)">Eliminar todos los sorteos</button>
+    <input type="file" id="impFile" accept=".sqlite,.db,application/octet-stream,application/x-sqlite3" hidden>
+  </div>
+  <p class="foot" id="bakMsg"></p>
+  <p class="foot">Tus sorteos quedan guardados en este dispositivo. Guarda un respaldo de vez en cuando.</p>
+  <p class="ver">Amigo secreto v1.7.3</p>
+</section>
+
+<!-- Nuevo sorteo -->
+<style>
+.exRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.exRow span{font-size:14px;color:var(--mut)}
+@media(max-width:420px){.exRow{grid-template-columns:1fr}.exRow span{text-align:center}}
+.chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{display:flex;align-items:center;gap:4px;background:var(--redsoft);color:var(--ink);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}
+.chips button{background:transparent;color:var(--red);min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
+#fs{border:0;padding:0;margin:0;min-width:0}#fs:disabled{opacity:.45}
+.lockNote{background:var(--redsoft);border-radius:16px;padding:14px 16px;margin-top:16px}.lockNote p{margin:0 0 10px}
+.acts .grp{display:flex;flex-wrap:wrap;gap:8px}
+.wh{display:flex;flex-wrap:wrap;gap:0 18px}
+.logoPick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logoPick .ph{width:52px;height:52px;border-radius:14px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
+</style>
+<section id="edit" hidden>
+  <div class="top"><h1 id="editT">Nuevo sorteo</h1><button class="back" type="button" id="editBack">Volver</button></div>
+  <form class="card" id="f">
+    <label for="title">Nombre del sorteo o empresa</label>
+    <input id="title" placeholder="Ej.: Navidad oficina 2026" maxlength="40">
+    <div class="lockNote" id="lockNote" hidden>
+      <p id="lockTxt"></p>
+      <button type="button" class="gold" id="remake">Rehacer el sorteo</button>
+    </div>
+    <fieldset id="fs">
+    <div class="field logoPick">
+      <img id="logoPrev" class="logo" alt="" hidden><span class="ph" id="logoPh">Logo</span>
+      <div style="flex:1 1 180px"><label for="logo" style="margin:0">Logo (opcional)</label><input id="logo" type="file" accept="image/*">
+      <p class="hint">Si es PNG con fondo transparente, se respeta.</p>
+      <button type="button" class="ghost" id="logoDel" hidden style="color:var(--red);padding:6px 0">Quitar logo</button></div>
+    </div>
+    <div class="field" id="logoWhere" hidden>
+      <label>¿Dónde mostrar el logo a los participantes?</label>
+      <div class="wh">
+        <label class="chk"><input type="checkbox" id="lw_g" checked> En el regalo</label>
+        <label class="chk"><input type="checkbox" id="lw_t" checked> Arriba del saludo</label>
+        <label class="chk"><input type="checkbox" id="lw_b"> De fondo, como marca de agua</label>
+      </div>
+    </div>
+    <div class="field" id="logoField" hidden>
+      <label for="logoSel">Logo en el regalo de los participantes</label><select id="logoSel"></select>
+      <p class="hint">Solo aparecen los logos que ya están subidos al sitio.</p>
+    </div>
+    <div class="field"><label for="names">Participantes (uno por línea)</label>
+    <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
+    <div class="field exBox" id="exField" hidden>
+      <label for="exA">Excepciones <span style="color:var(--mut);font-weight:400">(opcional)</span></label>
+      <p class="hint" style="margin:0 0 8px">Elige quién no debe tocarle a quién. Puedes agregar varias.</p>
+      <div class="exRow"><select id="exA" aria-label="Persona"></select><span>no le toca a</span><select id="exB" aria-label="No le toca a"></select></div>
+      <label class="chk"><input type="checkbox" id="exBoth" checked> En ambos sentidos</label>
+      <button type="button" class="gold" id="exAdd">+ Agregar excepción</button>
+      <p class="err" id="exErr" hidden></p>
+      <ul class="chips" id="exList"></ul>
+    </div>
+    <div class="field">
+      <label class="chk"><input type="checkbox" id="iam"> Yo también participo</label>
+      <div id="meBox" hidden><label for="me">¿Cuál eres tú?</label><select id="me"></select></div>
+    </div>
+    <div class="field row">
+      <div><label for="budget">Monto sugerido</label><input id="budget" placeholder="Ej.: $20" maxlength="20"></div>
+      <div><label for="date">Fecha del intercambio</label><input id="date" placeholder="Ej.: 24 de diciembre" maxlength="30"></div>
+    </div>
+    </fieldset>
+    <p class="err" id="err" hidden></p>
+    <button class="main" type="submit" id="saveBtn" style="margin-top:22px">Sortear</button>
+  </form>
+</section>
+
+<!-- Detalle -->
+<style>
+.head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.head h2{font-size:clamp(26px,6vw,32px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.meta span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:14px}
+.prog{height:6px;background:var(--soft);border-radius:99px;margin-top:18px;overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .6s}
+.mine{background:var(--redsoft);border-radius:16px;padding:16px;margin-top:16px}
+.mine b{font-family:var(--serif);font-weight:500;font-size:18px}
+.mine a{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:8px 18px;border-radius:999px;background:var(--red);color:#FFF8F2;font-weight:500;text-decoration:none}
+.links{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.links li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line);border-radius:16px;padding:10px 12px 10px 16px;background:var(--paper)}
+.links b{flex:1 1 130px;font-size:17px;font-weight:500}
+.links .ok{color:var(--pine);font-size:13px;flex-basis:100%;margin-top:-2px}
+.links button,.links a{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:14px;padding:6px 14px;min-height:40px;border-radius:999px}
+.links a{text-decoration:none;display:inline-flex;align-items:center;background:var(--pine);border-color:var(--pine);color:var(--paper)}
+.acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:18px}
+</style>
+<section id="detail" hidden>
+  <div class="top"><span></span><button class="back" type="button" data-go="home">Mis sorteos</button></div>
+  <div class="card">
+    <div class="head" id="dHead"></div>
+    <div class="prog"><i id="dProg"></i></div>
+    <p class="hint" id="dCount"></p>
+    <div class="mine" id="dMine" hidden></div>
+    <ul class="links" id="dLinks"></ul>
+    <div class="acts"><span class="grp"><button class="gold" id="editBtn" type="button">Editar</button><button class="gold" id="redoBtn" type="button" hidden>Volver a sortear</button></span><button class="danger" id="delBtn" type="button">Eliminar sorteo</button></div>
+    <p class="hint" id="redoHint" hidden>Puedes volver a sortear mientras no hayas enviado ningún enlace.</p>
+  </div>
+</section>
+
+<!-- Participante -->
+<style>
+.wm{position:fixed;inset:0;z-index:0;pointer-events:none;background:center/min(78vw,520px) no-repeat;opacity:.09;filter:grayscale(.2)}
+.toplogo.clear,.gift .badge.clear{background:transparent;border:0;padding:0;border-radius:0}
+.gift .badge.clear{background:var(--paper);border:2.5px solid var(--ink);border-radius:14px;padding:6px}
+#rev{text-align:center;padding-top:14px;transition:padding-top .9s cubic-bezier(.65,0,.35,1)}
+#rev h1{font-size:clamp(36px,9vw,52px)}
+#rev .sub{color:var(--mut);margin:10px auto 0;max-width:28em}
+.stage{position:relative;height:clamp(330px,52vh,420px);transition:height .9s cubic-bezier(.65,0,.35,1),margin .9s cubic-bezier(.65,0,.35,1);display:grid;place-items:center;margin:8px 0}
+.gift{position:relative;width:min(280px,72vw);height:auto;aspect-ratio:200/190;background:none;padding:0;border-radius:0;cursor:pointer;min-height:0;color:var(--ink)}
+.gift svg{width:100%;height:100%;overflow:visible}
+.gift .d{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;fill-opacity:0;animation:draw 1s cubic-bezier(.65,0,.35,1) forwards,fillin .5s .8s ease forwards}
+.gift .red{fill:var(--red)}.gift .pap{fill:var(--paper)}
+.gift .lidg .d{animation-delay:.25s,1s}.gift .bow .d{animation-delay:.5s,1.2s}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fillin{to{fill-opacity:1}}
+.gift .lidg,.gift .body{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.gift.idle svg{animation:float 3.2s 1.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.gift.tug svg{animation:tug .35s ease-in-out}
+@keyframes tug{40%{transform:scale(.96,1.03)}}
+.gift.open .lidg{transform:translate(18px,-70px) rotate(14deg);opacity:0}
+.gift.open .body{transform:translateY(16px) scale(.94);opacity:0;transition-delay:.25s}
+.gift .badge{position:absolute;left:50%;top:66%;width:30%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:6px;object-fit:contain;opacity:0;animation:fadein .5s 1.1s forwards;transition:opacity .4s}
+.gift.open .badge{opacity:0!important;animation:none}
+@keyframes fadein{to{opacity:1}}
+.burst{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.burst line{stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+.burst.go line{animation:ray 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ray{0%{opacity:1;stroke-dashoffset:100}55%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:-100}}
+.toplogo{display:block;width:104px;height:104px;transition:width .9s cubic-bezier(.2,.8,.2,1),height .9s cubic-bezier(.2,.8,.2,1);object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin:0 auto 12px}
+#rev.done .stage{height:clamp(140px,20vh,180px);margin:18px 0 6px}
+#rev.done .gift{visibility:hidden;position:absolute}
+#rev.done .toplogo{width:140px;height:140px;border-radius:24px;padding:10px}
+#rev.done .toplogo.clear{padding:0;border-radius:0}
+#rev.done .info{animation:fadein .6s .3s both}
+.tap{margin:0;color:var(--mut);font-size:15px}
+.name{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:8px;opacity:0;transform:translateY(16px);filter:blur(8px);transition:opacity .9s .55s,transform .9s .55s cubic-bezier(.2,.8,.2,1),filter .9s .55s}
+.name.show{opacity:1;transform:none;filter:none}
+.name small{font-size:16px;color:var(--mut)}
+.name strong{font-family:var(--serif);font-weight:500;font-size:clamp(48px,14vw,84px);line-height:1;color:var(--red);overflow-wrap:anywhere;padding:0 10px;letter-spacing:-.02em}
+.info{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.info span{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.hideBtn{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px;margin-top:14px}
+.bad{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:18px;padding:20px;margin-top:20px}
+canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+</style>
+<div class="wm" id="wm" hidden aria-hidden="true"></div>
+<section id="rev" hidden>
+  <img class="toplogo" id="toplogo" alt="" hidden>
+  <h1 id="hi">¡Hola!</h1>
+  <p class="sub" id="sub">Tu amigo secreto te espera dentro del regalo. Ábrelo cuando nadie esté mirando tu pantalla.</p>
+  <div class="stage">
+    <button class="gift idle" id="gift" type="button" aria-label="Abrir el regalo">
+      <svg viewBox="0 0 200 190" aria-hidden="true">
+        <g class="body"><rect class="d red" x="34" y="84" width="132" height="98" rx="10" pathLength="100"/><rect class="d pap" x="89" y="84" width="22" height="98" pathLength="100"/></g>
+        <g class="lidg"><rect class="d red" x="22" y="56" width="156" height="32" rx="8" pathLength="100"/><rect class="d pap" x="89" y="56" width="22" height="32" pathLength="100"/>
+          <g class="bow"><path class="d pap" pathLength="100" d="M100 55c-9-20-36-26-39-12s25 13 39 12z"/><path class="d pap" pathLength="100" d="M100 55c9-20 36-26 39-12s-25 13-39 12z"/></g></g>
+      </svg>
+      <img class="badge" id="badge" alt="" hidden>
+    </button>
+    <svg class="burst" id="burst" aria-hidden="true"></svg>
+    <div class="name" id="nm" aria-live="polite"><small>Te toca regalarle a</small><strong id="who"></strong></div>
+  </div>
+  <p class="tap" id="tap">Toca el regalo para abrirlo</p>
+  <div class="info" id="info" hidden></div>
+  <button class="hideBtn" id="hideBtn" type="button" hidden>Ocultar el nombre</button>
+  <div class="bad" id="bad" hidden>Este enlace no es válido o se copió incompleto. Pídele a quien organiza que te lo envíe de nuevo.</div>
+</section>
+
+<style>
+.dlg{position:fixed;inset:0;z-index:10;background:rgba(28,25,23,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.dlg .card{max-width:380px;width:100%;text-align:center}
+.dlg h2{font-size:26px}
+.dlg p{margin:10px 0 18px}
+.dlg .btns{display:grid;gap:8px}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card"><h2 id="dlgT">¿Estás seguro?</h2><p id="dlgM"></p>
+  <div class="btns"><button class="main" id="dlgYes" type="button">Sí, eliminar</button><button class="ghost" id="dlgNo" type="button">Cancelar</button></div></div>
+</div>
+<style>
+.dshow{position:fixed;inset:0;z-index:20;background:var(--paper);overflow:hidden;color:var(--ink);text-align:center;opacity:0;transition:opacity .4s}
+.dshow.on{opacity:1}
+.dshow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dshow .track{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:100;stroke-dashoffset:100;opacity:.35;transition:stroke-dashoffset 1.3s cubic-bezier(.65,0,.35,1),opacity .6s}
+.dshow .track.on{stroke-dashoffset:0}
+.dshow .run{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:14 86;stroke-dashoffset:0;opacity:0;transition:opacity .4s}
+.dshow .run.on{opacity:1;animation:runr 1.5s cubic-bezier(.45,0,.55,1) 2}
+@keyframes runr{to{stroke-dashoffset:-100}}
+.dshow .fade{opacity:0!important}
+.dshow .chip{position:absolute;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:7px 16px;white-space:nowrap;font-weight:500;transform:translate(-50%,-50%) translateY(14px);opacity:0;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.dshow .chip.mv{transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s,left .9s cubic-bezier(.65,0,.35,1),top .9s cubic-bezier(.65,0,.35,1)}
+.dshow .chip.in{opacity:1;transform:translate(-50%,-50%)}
+.dshow .chip.go{transform:translate(-50%,-50%) scale(.3);opacity:0}
+.dshow .art .d{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;fill-opacity:0}
+.dshow .art.on .d{animation:draw 1s cubic-bezier(.65,0,.35,1) forwards,fillin .5s .8s ease forwards}
+.dshow .art{opacity:0}.dshow .art.on{opacity:1}
+.dshow .art .red{fill:var(--red)}.dshow .art .pap{fill:var(--paper)}
+.dshow .art .lidg{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.dshow .art.pop .lidg{transform:translateY(-22px) rotate(-6deg)}
+.dshow .burst2 line{stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+.dshow .burst2.go line{animation:ray 1.1s cubic-bezier(.2,.8,.2,1) forwards}
+.dshow .msg{position:absolute;left:0;right:0;bottom:16%;padding:0 20px}
+.dshow .msg h2{font-size:clamp(30px,8vw,44px);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}
+.dshow .msg h2.swap{opacity:0;transform:translateY(8px)}
+.dshow .msg p{margin:10px 0 0;color:var(--mut);min-height:1.5em}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fillin{to{fill-opacity:1}}
+@keyframes ray{0%{opacity:1;stroke-dashoffset:100}55%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:-100}}
+</style>
+<div class="dshow" id="drawShow" hidden aria-live="polite">
+  <svg id="showSvg" aria-hidden="true"></svg>
+  <div id="chips"></div>
+  <div class="msg"><h2 id="showT">Mezclando nombres…</h2><p id="showP"></p></div>
+</div>
+<section id="loading" style="text-align:center;padding-top:30vh;color:var(--mut)">Cargando…</section>
+</main>
+<style>
+.theme{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:15;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:var(--card);color:var(--ink);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 8px 20px -12px rgba(60,40,20,.35)}
+.theme svg{width:20px;height:20px}
+</style>
+<style>
+.upd{position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:16;max-width:460px;margin:0 auto;background:var(--ink);color:var(--paper);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 16px 40px -16px rgba(0,0,0,.45);animation:up .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+.upd div{flex:1 1 180px}.upd b{font-family:var(--serif);font-weight:500;font-size:17px;display:block}.upd span{font-size:14px;opacity:.8}
+.upd button{min-height:40px;padding:6px 16px;font-size:15px}
+.upd #updGo{background:var(--red);color:#FFF8F2}.upd #updLater{background:transparent;color:var(--paper);text-decoration:underline;padding:6px 6px}
+.sheet{position:fixed;inset:0;z-index:25;background:rgba(28,25,23,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;align-items:end;padding:12px}
+.sheet .card{max-width:460px;width:100%;margin:0 auto;animation:up .5s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{font-size:24px;margin-bottom:12px}
+.sheet ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.sheet li{display:flex;gap:12px;align-items:center;counter-increment:s}
+.sheet li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--redsoft);color:var(--red);display:grid;place-items:center;font-weight:700;font-size:14px}
+.sheet .k{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;vertical-align:middle;margin:0 2px;color:#0a84ff}
+.sheet .k svg{width:18px;height:18px}
+</style>
+<div class="upd" id="upd" hidden role="status"><div><b id="updV">Nueva versión</b><span id="updN"></span></div><button type="button" id="updGo">Actualizar</button><button type="button" id="updLater">Luego</button></div>
+<div class="sheet" id="iosGuide" hidden role="dialog" aria-modal="true" aria-labelledby="iosT"><div class="card">
+  <h2 id="iosT">Instala la app</h2>
+  <ol id="iosSteps"></ol>
+  <p class="hint" id="iosNote"></p>
+  <button class="main" id="iosClose" type="button" style="margin-top:16px">Entendido</button>
+</div></div>
+<button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
+<canvas id="cf"></canvas>
+<script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<script src="app.js?v=1.7.3"></script>
+</body>
+</html>
