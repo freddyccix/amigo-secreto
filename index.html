@@ -91,7 +91,7 @@ textarea{min-height:150px;resize:vertical}
     <button class="main" id="wipeYes" type="button" >Borrar todo</button>
     <button class="ghost" id="wipeNo" type="button">Cancelar</button>
   </div>
-  <p class="ver" data-ver>Amigo secreto v1.8.0</p>
+  <p class="ver" data-ver>Amigo secreto v1.8.1</p>
 </section>
 
 <!-- Inicio -->
@@ -136,12 +136,12 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este dispositivo. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver" data-ver>Amigo secreto v1.8.0</p>
+  <p class="ver" data-ver>Amigo secreto v1.8.1</p>
 </section>
 
 <!-- Nuevo sorteo -->
 <style>
-.exRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.exRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .exRow span{font-size:14px;color:var(--mut)}
 @media(max-width:420px){.exRow{grid-template-columns:1fr}.exRow span{text-align:center}}
 .chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -186,9 +186,9 @@ textarea{min-height:150px;resize:vertical}
     <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
     <div class="field exBox" id="exField" hidden>
       <label for="exA">Excepciones <span style="color:var(--mut);font-weight:400">(opcional)</span></label>
-      <p class="hint" style="margin:0 0 8px">Elige quién no debe tocarle a quién. Puedes agregar varias.</p>
-      <div class="exRow"><select id="exA" aria-label="Persona"></select><span>no le toca a</span><select id="exB" aria-label="No le toca a"></select></div>
-      <label class="chk"><input type="checkbox" id="exBoth" checked> En ambos sentidos</label>
+      <p class="hint" style="margin:0 0 8px">Elige a quién no le puede salir quién. Puedes agregar varias.</p>
+      <div class="exRow"><span>A</span><select id="exA" aria-label="A esta persona"></select><span>no le puede salir</span><select id="exB" aria-label="no le puede salir"></select></div>
+      <label class="chk"><input type="checkbox" id="exBoth" checked> <span id="exBothTxt">En ambos sentidos</span></label>
       <button type="button" class="gold" id="exAdd">+ Agregar excepción</button>
       <p class="err" id="exErr" hidden></p>
       <ul class="chips" id="exList"></ul>
@@ -383,7 +383,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="core.js?v=1.8.0"></script>
-<script src="app.js?v=1.8.0"></script>
+<script src="core.js?v=1.8.1"></script>
+<script src="app.js?v=1.8.1"></script>
 </body>
 </html>

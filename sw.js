@@ -1,5 +1,5 @@
-const C = "amigo-secreto-v1.8.0";
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "index.html", "core.js?v=1.8.0", "app.js?v=1.8.0", "manifest.json", "icon-512.png", "lib/sql-wasm.js", "lib/sql-wasm.wasm"]))); });
+const C = "amigo-secreto-v1.8.1";
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "index.html", "core.js?v=1.8.1", "app.js?v=1.8.1", "manifest.json", "icon-512.png", "lib/sql-wasm.js", "lib/sql-wasm.wasm"]))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || e.request.url.includes("version.json")) return;
