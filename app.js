@@ -1,4 +1,4 @@
-/* Amigo secreto v1.4.6 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.4.7 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -92,7 +92,9 @@ $("gift").addEventListener("click", () => {
 function centerRev() {
   const r = $("rev"); if (!r.classList.contains("done")) return;
   const top = r.getBoundingClientRect().top + scrollY;
-  const h = r.scrollHeight - (parseFloat(r.style.paddingTop) || 14);
+  const pad = parseFloat(r.style.paddingTop) || 14, rt = r.getBoundingClientRect().top;
+  const bottom = Math.max(...[...r.children].filter(c => !c.hidden && c.offsetParent !== null).map(c => c.getBoundingClientRect().bottom));
+  const h = bottom - (rt + pad);
   r.style.paddingTop = Math.max(14, (innerHeight - h) / 2 - top) + "px";
 }
 addEventListener("resize", () => centerRev());
@@ -591,7 +593,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.4.6";
+const APP_VERSION = "1.4.7";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
