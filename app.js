@@ -1,4 +1,4 @@
-/* Amigo secreto v1.5.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.6.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -396,7 +396,16 @@ $("exAdd").onclick = () => {
 $("exList").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { EXC.splice(+b.dataset.rm, 1); drawEx(); } });
 $("names").addEventListener("input", () => { fillMe(); fillEx(); });
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
+let editId = 0, editLimited = false;
+function setEditMode(id, limited) {
+  editId = id; editLimited = limited;
+  $("editT").textContent = id ? "Editar sorteo" : "Nuevo sorteo";
+  $("fs").disabled = limited; $("lockNote").hidden = !limited;
+  $("saveBtn").textContent = !id ? "Sortear" : limited ? "Guardar" : "Guardar y volver a sortear";
+}
+$("editBack").onclick = () => editId ? openDetail(editId) : (renderHome(), show("home"));
 $("newBtn").onclick = () => {
+  setEditMode(0, false);
   $("f").reset(); logoData = ""; uploaded = ""; linkLogo = ""; $("logoWhere").hidden = true; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
   EXC = []; fillEx(); loadLogos(); show("edit");
 };
@@ -447,6 +456,10 @@ $("f").addEventListener("submit", async e => {
   e.preventDefault();
   const err = $("err"), fail = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: "center" }); };
   err.hidden = true;
+  if (editId && editLimited) {
+    db.run("UPDATE draws SET title=? WHERE id=?", [$("title").value.trim(), editId]);
+    await persist(); return openDetail(editId);
+  }
   const names = readNames(), seen = new Set();
   const dup = names.find(n => { const k = n.toLowerCase(); if (seen.has(k)) return true; seen.add(k); });
   if (names.length < 3) return fail("Necesitas al menos 3 participantes.");
@@ -463,16 +476,48 @@ $("f").addEventListener("submit", async e => {
   const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
   const where = ["g", "t", "b"].filter(k => $("lw_" + k).checked).join("") || "-";
   db.run("BEGIN");
-  db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
-  const id = all("SELECT last_insert_rowid() id")[0].id;
+  let id = editId;
+  if (id) db.run("UPDATE draws SET title=?,budget=?,date=?,me=?,logo=? WHERE id=?", [title, budget, date, me, logoData, id]);
+  else { db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]); id = all("SELECT last_insert_rowid() id")[0].id; }
   ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
   names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value, where]) + (linkLogo ? "." + linkLogo : "")]));
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
   await persist();
+  setEditMode(0, false);
   await drawShow(names);
   openDetail(id);
 });
+
+/* editar un sorteo */
+async function openEdit(id) {
+  const d = all("SELECT * FROM draws WHERE id=?", [id])[0];
+  const ps = all("SELECT name,code,sent FROM participants WHERE draw_id=? ORDER BY id", [id]);
+  const sent = ps.filter(p => p.sent).length;
+  $("f").reset(); $("err").hidden = true;
+  $("title").value = d.title || ""; $("budget").value = d.budget || ""; $("date").value = d.date || "";
+  $("names").value = ps.map(p => p.name).join("\n");
+  EXC = all("SELECT a,b,both FROM exceptions WHERE draw_id=?", [id]).map(x => ({ a: x.a, b: x.b, both: !!x.both }))
+    .concat(all("SELECT a,b FROM couples WHERE draw_id=?", [id]).map(x => ({ a: x.a, b: x.b, both: true })));
+  fillMe(); fillEx();
+  $("iam").checked = !!d.me; $("meBox").hidden = !d.me; if (d.me) $("me").value = d.me;
+  await loadLogos();
+  const first = ps[0]?.code || "", fp = decode(first) || [];
+  linkLogo = first.split(".")[1] || "";
+  uploaded = (d.logo || "").startsWith("data:") ? d.logo : "";
+  if (fp[4] && LOGOS.some(l => l.id === fp[4])) $("logoSel").value = fp[4];
+  const where = fp[5] || "gt";
+  ["g", "t", "b"].forEach(k => $("lw_" + k).checked = where.includes(k));
+  showLogo(); $("logoWhere").hidden = !(linkLogo || $("logoSel").value);
+  $("lockTxt").textContent = `Ya enviaste ${sent} enlace${sent === 1 ? "" : "s"}. Puedes cambiar el nombre del sorteo, que solo ves tú. Para cambiar lo demás hay que rehacer el sorteo y enviar enlaces nuevos a todos.`;
+  setEditMode(id, sent > 0);
+  show("edit");
+}
+$("editBtn").onclick = () => openEdit(cur);
+$("remake").onclick = async () => {
+  if (!await ask("Se generarán enlaces nuevos para todos y los que ya enviaste dejarán de servir. Tendrás que reenviarlos.")) return;
+  setEditMode(editId, false);
+};
 
 /* animación del sorteo */
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -622,7 +667,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";

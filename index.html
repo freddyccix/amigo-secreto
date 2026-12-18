@@ -135,7 +135,7 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver">Amigo secreto v1.5.0</p>
+  <p class="ver">Amigo secreto v1.6.0</p>
 </section>
 
 <!-- Nuevo sorteo -->
@@ -146,15 +146,23 @@ textarea{min-height:150px;resize:vertical}
 .chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{display:flex;align-items:center;gap:4px;background:var(--redsoft);color:var(--ink);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}
 .chips button{background:transparent;color:var(--red);min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
+#fs{border:0;padding:0;margin:0;min-width:0}#fs:disabled{opacity:.45}
+.lockNote{background:var(--redsoft);border-radius:16px;padding:14px 16px;margin-top:16px}.lockNote p{margin:0 0 10px}
+.acts .gold+.gold{margin-left:8px}
 .wh{display:flex;flex-wrap:wrap;gap:0 18px}
 .logoPick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logoPick .ph{width:52px;height:52px;border-radius:14px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
 </style>
 <section id="edit" hidden>
-  <div class="top"><h1>Nuevo sorteo</h1><button class="back" type="button" data-go="home">Volver</button></div>
+  <div class="top"><h1 id="editT">Nuevo sorteo</h1><button class="back" type="button" id="editBack">Volver</button></div>
   <form class="card" id="f">
     <label for="title">Nombre del sorteo o empresa</label>
     <input id="title" placeholder="Ej.: Navidad oficina 2026" maxlength="40">
+    <div class="lockNote" id="lockNote" hidden>
+      <p id="lockTxt"></p>
+      <button type="button" class="gold" id="remake">Rehacer el sorteo</button>
+    </div>
+    <fieldset id="fs">
     <div class="field logoPick">
       <img id="logoPrev" class="logo" alt="" hidden><span class="ph" id="logoPh">Logo</span>
       <div style="flex:1 1 180px"><label for="logo" style="margin:0">Logo (opcional)</label><input id="logo" type="file" accept="image/*">
@@ -191,8 +199,9 @@ textarea{min-height:150px;resize:vertical}
       <div><label for="budget">Monto sugerido</label><input id="budget" placeholder="Ej.: $20" maxlength="20"></div>
       <div><label for="date">Fecha del intercambio</label><input id="date" placeholder="Ej.: 24 de diciembre" maxlength="30"></div>
     </div>
+    </fieldset>
     <p class="err" id="err" hidden></p>
-    <button class="main" type="submit" style="margin-top:22px">Sortear</button>
+    <button class="main" type="submit" id="saveBtn" style="margin-top:22px">Sortear</button>
   </form>
 </section>
 
@@ -222,7 +231,7 @@ textarea{min-height:150px;resize:vertical}
     <p class="hint" id="dCount"></p>
     <div class="mine" id="dMine" hidden></div>
     <ul class="links" id="dLinks"></ul>
-    <div class="acts"><button class="gold" id="redoBtn" type="button" hidden>Volver a sortear</button><button class="danger" id="delBtn" type="button">Eliminar sorteo</button></div>
+    <div class="acts"><button class="gold" id="editBtn" type="button">Editar</button><button class="gold" id="redoBtn" type="button" hidden>Volver a sortear</button><button class="danger" id="delBtn" type="button">Eliminar sorteo</button></div>
     <p class="hint" id="redoHint" hidden>Puedes volver a sortear mientras no hayas enviado ningún enlace.</p>
   </div>
 </section>
@@ -372,6 +381,6 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="app.js?v=1.5.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>
