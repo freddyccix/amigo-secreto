@@ -1,4 +1,4 @@
-/* Amigo secreto v1.4.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.4.1 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -264,7 +264,7 @@ function renderHome() {
 }
 /* deslizar a la izquierda para mostrar "Eliminar" */
 let swRow = null, swX = 0, swDx = 0, swMoved = false;
-const closeSwipes = except => document.querySelectorAll("#draws .row.open").forEach(r => { if (r !== except) { r.classList.remove("open"); r.style.transform = ""; } });
+const closeSwipes = except => document.querySelectorAll("#draws .row.open").forEach(r => { if (r !== except) { r.classList.remove("open"); r.style.transform = ""; setTimeout(() => { if (!r.classList.contains("open")) r.parentElement.classList.remove("act"); }, 380); } });
 $("draws").addEventListener("pointerdown", e => {
   const r = e.target.closest(".row"); if (!r || e.target.closest(".trash")) return;
   swRow = r; swX = e.clientX; swDx = 0; swMoved = false; r.style.transition = "none";
@@ -273,13 +273,14 @@ addEventListener("pointermove", e => {
   if (!swRow) return;
   swDx = e.clientX - swX + (swRow.classList.contains("open") ? -96 : 0);
   if (Math.abs(e.clientX - swX) > 8) swMoved = true;
-  if (swMoved) swRow.style.transform = `translateX(${Math.max(-120, Math.min(0, swDx))}px)`;
+  if (swMoved) { swRow.parentElement.classList.add("act"); swRow.style.transform = `translateX(${Math.max(-120, Math.min(0, swDx))}px)`; }
 });
 addEventListener("pointerup", () => {
   if (!swRow) return;
   const r = swRow; swRow = null; r.style.transition = "";
   if (!swMoved) return;
   const open = swDx < -48; r.classList.toggle("open", open); r.style.transform = open ? "translateX(-96px)" : "";
+  if (!open) setTimeout(() => { if (!r.classList.contains("open")) r.parentElement.classList.remove("act"); }, 380);
   if (open) closeSwipes(r);
   r.dataset.justSwiped = "1"; setTimeout(() => delete r.dataset.justSwiped, 50);
 });
@@ -581,7 +582,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
