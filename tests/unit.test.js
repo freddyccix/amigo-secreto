@@ -161,3 +161,14 @@ test("un respaldo real se reconoce; un archivo vacío, de texto o de otra app no
   const cut = db.export().slice(0, 50);
   assert.equal(await Core.isBackup(cut, SQL), false, "cortado");
 });
+
+/* ---------- versión ---------- */
+test("todos los archivos llevan el mismo número de versión y ninguno está vacío", () => {
+  const fs = require("node:fs"), read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const v = JSON.parse(read("version.json")).version;
+  assert.match(v, /^\d+\.\d+\.\d+$/);
+  for (const f of ["index.html", "app.js", "core.js", "sw.js", "manifest.json"]) assert.ok(read(f).trim().length > 50, `${f} no está vacío`);
+  assert.ok(read("app.js").includes(`APP_VERSION = "${v}"`), "app.js");
+  assert.ok(read("index.html").includes(`app.js?v=${v}`) && read("index.html").includes(`core.js?v=${v}`), "index.html carga los archivos de esta versión");
+  assert.ok(read("sw.js").includes(`amigo-secreto-v${v}`) && read("sw.js").includes(`app.js?v=${v}`) && read("sw.js").includes(`core.js?v=${v}`), "sw.js guarda los archivos de esta versión");
+});

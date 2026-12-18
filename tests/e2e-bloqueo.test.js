@@ -173,3 +173,15 @@ test("huella o Face ID (simulado): activar, entrar y rechazar si no se verifica"
   assert.deepEqual(errors, []);
   await close();
 });
+
+test("la versión se ve en la pantalla de bloqueo y en Mis sorteos", async () => {
+  const v = require("../version.json").version;
+  const { page, close } = await firstRun();
+  assert.equal(await page.$eval("#lock [data-ver]", e => e.textContent), `Amigo secreto v${v}`, "en la configuración inicial");
+  await createPin(page);
+  assert.equal(await page.$eval("#home [data-ver]", e => e.textContent), `Amigo secreto v${v}`, "en Mis sorteos");
+  await reloadToLock(page);
+  assert.ok(await visible(page, "#lock [data-ver]"), "visible al pedir el PIN");
+  assert.equal(await page.$eval("#lock [data-ver]", e => e.textContent), `Amigo secreto v${v}`);
+  await close();
+});
