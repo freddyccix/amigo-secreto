@@ -148,11 +148,20 @@ async function startLock() {
     return lockPane("lockSetup");
   }
   if (cfg.type === "none") return enterApp();
-  if (cfg.type === "pin") { pinMode = "unlock"; $("pinLabel").textContent = "Escribe tu PIN"; $("pin2").hidden = true; lockPane("pinForm"); return; }
+  if (cfg.type === "pin") { pinMode = "unlock"; $("pinLabel").textContent = "Escribe tu PIN"; $("pin2").hidden = true; $("forgot").hidden = false; $("pin").value = ""; lockPane("pinForm"); return; }
   lockPane("keyBox");
 }
+async function lockSettings() {
+  const cfg = lockCfg.get(), now = { pin: "PIN", key: "huella o Face ID" }[cfg?.type] || "ninguno";
+  const can = window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false);
+  $("useKey").hidden = !can; $("setupCancel").hidden = false;
+  $("lockMsg").textContent = `Bloqueo actual: ${now}.`;
+  lockPane("lockSetup");
+}
+$("setupCancel").onclick = () => { $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono."; renderHome(); show("home"); };
+$("lockBtn").onclick = lockSettings;
 $("usePin").onclick = () => { pinMode = "new"; $("pinLabel").textContent = "Crea un PIN de 4 a 8 números"; $("pin2").hidden = false; $("forgot").hidden = true; lockPane("pinForm"); $("pin").focus(); };
-$("useNone").onclick = () => { lockCfg.set({ type: "none" }); enterApp(); };
+$("useNone").onclick = () => { lockCfg.set({ type: "none" }); $("setupCancel").onclick(); enterApp(); };
 $("useKey").onclick = async () => {
   try {
     const c = await navigator.credentials.create({ publicKey: {
@@ -191,6 +200,7 @@ $("wipeYes").onclick = async () => { await wipeBytes(); localStorage.removeItem(
 
 /* ---------- app del organizador ---------- */
 async function enterApp() {
+  $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono.";
   show("loading");
   try {
     db = await openDb(await loadBytes());

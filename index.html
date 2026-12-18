@@ -66,6 +66,7 @@ textarea{min-height:150px;resize:vertical}
       <button class="main" id="useKey" type="button" hidden>Usar huella o Face ID</button>
       <button class="gold" id="usePin" type="button">Usar un PIN</button>
       <button class="ghost" id="useNone" type="button">Sin bloqueo</button>
+      <button class="ghost" id="setupCancel" type="button" hidden>Cancelar</button>
     </div>
   </div>
   <form class="card" id="pinForm" hidden>
@@ -108,6 +109,7 @@ textarea{min-height:150px;resize:vertical}
   <div class="bar">
     <button type="button" id="expBtn">Guardar respaldo</button>
     <button type="button" id="impBtn">Restaurar respaldo</button>
+    <button type="button" id="lockBtn">Bloqueo de la app</button>
     <input type="file" id="impFile" accept=".sqlite,.db,application/octet-stream,application/x-sqlite3" hidden>
   </div>
   <p class="hint" id="bakMsg" style="color:#fff;text-align:center"></p>
