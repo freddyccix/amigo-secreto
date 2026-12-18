@@ -339,9 +339,9 @@ $("f").addEventListener("submit", async e => {
 });
 
 /* detalle */
-let cur = 0, delArmed = false;
+let cur = 0;
 function openDetail(id) {
-  cur = id; delArmed = false; $("delBtn").textContent = "Eliminar sorteo";
+  cur = id;
   const d = all("SELECT * FROM draws WHERE id=?", [id])[0];
   const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
   const nEx = all("SELECT (SELECT COUNT(*) FROM couples WHERE draw_id=?)+(SELECT COUNT(*) FROM exceptions WHERE draw_id=?) n", [id, id])[0].n;
@@ -374,18 +374,24 @@ $("dLinks").addEventListener("click", async e => {
   setTimeout(() => openDetail(cur), b.dataset.copy != null ? 900 : 300);
 });
 $("delBtn").onclick = async () => {
-  if (!delArmed) { delArmed = true; $("delBtn").textContent = "Toca otra vez para eliminarlo"; return; }
+  const t = all("SELECT title FROM draws WHERE id=?", [cur])[0]?.title || "este sorteo";
+  if (!await ask(`Se eliminará “${t}”. Los enlaces que ya enviaste seguirán funcionando.`)) return;
   removeDraw(cur);
   await persist(); renderHome(); show("home");
 };
 
-let allArmed = false;
+function ask(msg) {
+  return new Promise(ok => {
+    $("dlgM").textContent = msg; $("dlg").hidden = false; $("dlgNo").focus();
+    const done = v => { $("dlg").hidden = true; $("dlgYes").onclick = $("dlgNo").onclick = null; ok(v); };
+    $("dlgYes").onclick = () => done(true); $("dlgNo").onclick = () => done(false);
+  });
+}
 $("allBtn").onclick = async () => {
-  if (!allArmed) { allArmed = true; $("allBtn").textContent = "Toca otra vez para borrar todos"; setTimeout(() => { allArmed = false; $("allBtn").textContent = "Eliminar todos los sorteos"; }, 5000); return; }
-  allArmed = false; $("allBtn").textContent = "Eliminar todos los sorteos";
+  if (!await ask("Se borrarán todos tus sorteos de este teléfono. Los enlaces que ya enviaste seguirán funcionando.")) return;
   db.run("BEGIN"); ["participants", "couples", "exceptions", "draws"].forEach(t => db.run(`DELETE FROM ${t}`)); db.run("COMMIT");
   await persist(); renderHome();
-  $("bakMsg").textContent = "Se borraron todos los sorteos. Los enlaces que ya enviaste siguen funcionando.";
+  $("bakMsg").textContent = "Se borraron todos los sorteos.";
 };
 
 /* respaldo */
