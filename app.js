@@ -1,4 +1,4 @@
-/* Amigo secreto v1.7.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.7.1 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -339,12 +339,27 @@ function hasAlpha(img) {
   for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
   return false;
 }
-function tiny(img, px, q, alpha) {
-  const k = Math.min(1, px / Math.max(img.width, img.height)), c = document.createElement("canvas");
+function trimBox(img, alpha) {
+  const c = document.createElement("canvas"), k = Math.min(1, 512 / Math.max(img.width, img.height));
   c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-  const g = c.getContext("2d");
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+  const r0 = d[0], g0 = d[1], b0 = d[2];
+  const fg = i => alpha ? d[i + 3] > 12 : Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0) > 48;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fg((y * W + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return { sx: 0, sy: 0, sw: img.width, sh: img.height };
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * .04);
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+  return { sx: x0 / k, sy: y0 / k, sw: (x1 - x0 + 1) / k, sh: (y1 - y0 + 1) / k };
+}
+function tiny(img, px, q, alpha, box) {
+  box = box || { sx: 0, sy: 0, sw: img.width, sh: img.height };
+  const k = Math.min(1, px / Math.max(box.sw, box.sh)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(box.sw * k)); c.height = Math.max(1, Math.round(box.sh * k));
+  const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
   if (!alpha) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
-  g.drawImage(img, 0, 0, c.width, c.height);
+  g.drawImage(img, box.sx, box.sy, box.sw, box.sh, 0, 0, c.width, c.height);
   if (!alpha) return "j~" + b64url(c.toDataURL("image/jpeg", q));
   const w = c.toDataURL("image/webp", q);
   return w.startsWith("data:image/webp") ? "w~" + b64url(w) : "p~" + b64url(c.toDataURL("image/png"));
@@ -356,13 +371,12 @@ $("logo").addEventListener("change", () => {
   const file = $("logo").files[0]; if (!file) { uploaded = ""; linkLogo = ""; $("logoWhere").hidden = !$("logoSel").value; return showLogo(); }
   const img = new Image();
   img.onload = () => {
-    const k = Math.min(1, 192 / Math.max(img.width, img.height)), c = document.createElement("canvas");
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const a = hasAlpha(img), box = trimBox(img, a), max = a ? 20000 : 15000;
+    const k = Math.min(1, 256 / Math.max(box.sw, box.sh)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(box.sw * k)); c.height = Math.max(1, Math.round(box.sh * k));
+    c.getContext("2d").drawImage(img, box.sx, box.sy, box.sw, box.sh, 0, 0, c.width, c.height);
     uploaded = c.toDataURL("image/png");
-    const a = hasAlpha(img), max = a ? 6000 : 3000;
-    linkLogo = tiny(img, 96, .75, a);
-    for (const [px, q] of [[80, .7], [64, .6], [48, .5], [40, .5]]) { if (linkLogo.length <= max) break; linkLogo = tiny(img, px, q, a); }
+    for (const [px, q] of [[288, .75], [256, .72], [224, .7], [192, .65], [160, .6], [128, .6], [96, .6], [64, .5]]) { linkLogo = tiny(img, px, q, a, box); if (linkLogo.length <= max) break; }
     $("logoWhere").hidden = false;
     URL.revokeObjectURL(img.src); showLogo();
   };
@@ -668,7 +682,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.7.1";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
