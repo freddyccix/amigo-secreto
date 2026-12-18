@@ -1,4 +1,4 @@
-/* Amigo secreto v1.3.1 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.4.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -250,14 +250,53 @@ async function enterApp() {
   renderHome(); show("home");
 }
 
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 function renderHome() {
   const rows = all(`SELECT d.*, COUNT(p.id) n, SUM(p.sent) s FROM draws d LEFT JOIN participants p ON p.draw_id=d.id GROUP BY d.id ORDER BY d.id DESC`);
   $("empty").hidden = rows.length > 0;
-  $("draws").innerHTML = rows.map(r => `<li><button class="item" type="button" data-open="${r.id}">
-    ${r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="">` : `<span class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9c-1.5-4-6-5-6-2.5S10 9 12 9zm0 0c1.5-4 6-5 6-2.5S14 9 12 9z"/></svg></span>`}
-    <span><b>${esc(r.title || "Sorteo sin nombre")}</b><small>${r.n} participantes · ${r.s || 0} enlaces enviados${r.date ? " · " + esc(r.date) : ""}</small></span></button></li>`).join("");
+  $("listHint").hidden = !rows.length;
+  $("draws").innerHTML = rows.map(r => { const t = esc(r.title || "Sorteo sin nombre"); return `<li class="sw">
+    <button class="del" type="button" data-del="${r.id}" aria-label="Eliminar ${t}" tabindex="-1">${TRASH}<span>Eliminar</span></button>
+    <div class="row"><button class="item" type="button" data-open="${r.id}">
+      ${r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="">` : `<span class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9c-1.5-4-6-5-6-2.5S10 9 12 9zm0 0c1.5-4 6-5 6-2.5S14 9 12 9z"/></svg></span>`}
+      <span class="txt"><b>${t}</b><small>${r.n} participantes · ${r.s || 0} enviados${r.date ? " · " + esc(r.date) : ""}</small></span></button>
+      <button class="trash" type="button" data-del="${r.id}" aria-label="Eliminar ${t}">${TRASH}</button></div></li>`; }).join("");
 }
-$("draws").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open); });
+/* deslizar a la izquierda para mostrar "Eliminar" */
+let swRow = null, swX = 0, swDx = 0, swMoved = false;
+const closeSwipes = except => document.querySelectorAll("#draws .row.open").forEach(r => { if (r !== except) { r.classList.remove("open"); r.style.transform = ""; } });
+$("draws").addEventListener("pointerdown", e => {
+  const r = e.target.closest(".row"); if (!r || e.target.closest(".trash")) return;
+  swRow = r; swX = e.clientX; swDx = 0; swMoved = false; r.style.transition = "none";
+});
+addEventListener("pointermove", e => {
+  if (!swRow) return;
+  swDx = e.clientX - swX + (swRow.classList.contains("open") ? -96 : 0);
+  if (Math.abs(e.clientX - swX) > 8) swMoved = true;
+  if (swMoved) swRow.style.transform = `translateX(${Math.max(-120, Math.min(0, swDx))}px)`;
+});
+addEventListener("pointerup", () => {
+  if (!swRow) return;
+  const r = swRow; swRow = null; r.style.transition = "";
+  if (!swMoved) return;
+  const open = swDx < -48; r.classList.toggle("open", open); r.style.transform = open ? "translateX(-96px)" : "";
+  if (open) closeSwipes(r);
+  r.dataset.justSwiped = "1"; setTimeout(() => delete r.dataset.justSwiped, 50);
+});
+addEventListener("pointercancel", () => { if (swRow) { swRow.style.transition = ""; swRow.style.transform = swRow.classList.contains("open") ? "translateX(-96px)" : ""; swRow = null; } });
+$("draws").addEventListener("click", async e => {
+  const row = e.target.closest(".row");
+  if (row?.dataset.justSwiped) return;
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const id = +del.dataset.del, t = all("SELECT title FROM draws WHERE id=?", [id])[0]?.title || "este sorteo";
+    if (await ask(`Se eliminará “${t}”. Los enlaces que ya enviaste seguirán funcionando.`)) { removeDraw(id); await persist(); renderHome(); }
+    else closeSwipes();
+    return;
+  }
+  if (row?.classList.contains("open")) { closeSwipes(); return; }
+  const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open);
+});
 
 /* nuevo sorteo */
 let logoData = "", LOGOS = [];
@@ -542,7 +581,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.3.1";
+const APP_VERSION = "1.4.0";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
@@ -582,14 +621,30 @@ $("updLater").onclick = () => $("upd").hidden = true;
 checkUpdate();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
 
-/* ---------- instalar en el teléfono ---------- */
+/* ---------- instalar (iPhone, Android y computadora) ---------- */
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const UA = navigator.userAgent;
+const isIOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /android/i.test(UA);
+const isMacSafari = !isIOS && /Macintosh/.test(UA) && /Safari/.test(UA) && !/Chrome|Edg|Firefox/.test(UA);
+const SHARE = '<span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg></span>';
+const DOTS = '<span class="k" style="color:inherit"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span>';
+const PLUSMON = '<span class="k" style="color:inherit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 8v5M9.5 10.5h5"/></svg></span>';
+function guide() {
+  if (isIOS) return ["Instálala en tu iPhone o iPad", [`Abre esta página en <b>Safari</b>.`, `Toca ${SHARE} <b>Compartir</b>.`, `Desliza y elige <b>Agregar a inicio</b>, luego <b>Agregar</b>.`], "Apple no permite instalar una página web con un botón; solo desde Compartir."];
+  if (isAndroid) return ["Instálala en tu Android", [`Abre esta página en <b>Chrome</b>.`, `Toca el menú ${DOTS} arriba a la derecha.`, `Elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.`], ""];
+  if (isMacSafari) return ["Instálala en tu Mac", [`En Safari, abre el menú <b>Archivo</b>.`, `Elige <b>Agregar al Dock</b>.`], ""];
+  return ["Instálala en tu computadora", [`Abre esta página en <b>Chrome</b> o <b>Edge</b>.`, `Haz clic en ${PLUSMON} <b>Instalar</b> en la barra de direcciones, o en el menú ${DOTS}.`, `Elige <b>Instalar Amigo secreto</b>.`], ""];
+}
 let deferredPrompt = null;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!standalone) $("instBtn").hidden = false; });
-if (!standalone && isIOS) $("instBtn").hidden = false;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+if (!standalone) $("instBtn").hidden = false;
 $("instBtn").onclick = async () => {
-  if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(() => {}); deferredPrompt = null; $("instBtn").hidden = true; return; }
+  if (deferredPrompt) { deferredPrompt.prompt(); const c = await deferredPrompt.userChoice.catch(() => ({})); deferredPrompt = null; if (c.outcome === "accepted") $("instBtn").hidden = true; return; }
+  const [t, steps, note] = guide();
+  $("iosT").textContent = t;
+  $("iosSteps").innerHTML = steps.map(x => `<li><span>${x}</span></li>`).join("");
+  $("iosNote").textContent = note; $("iosNote").hidden = !note;
   $("iosGuide").hidden = false;
 };
 $("iosClose").onclick = () => $("iosGuide").hidden = true;
