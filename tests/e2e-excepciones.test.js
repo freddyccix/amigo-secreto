@@ -129,6 +129,8 @@ test("en el resumen, tocar 'excepciones' abre la explicación de cada una y se p
   const { page, errors, close } = await env.open();
   await drawWith(page, ["Ana", "Luis", "Montse", "Pedro"], [["Ana", "Luis", false], ["Montse", "Pedro", true]]);
   assert.match(await page.$eval("#exInfoBtn", b => b.textContent), /2 excepciones/);
+  assert.equal(await page.$eval("#exInfoBtn", b => b.innerText.includes("?")), false, "sin signo de pregunta");
+  assert.ok(await page.$eval("#exInfoBtn .q svg", s => s.getBoundingClientRect().width > 0), "muestra el ícono de información");
   await page.click("#exInfoBtn");
   await page.waitForSelector("#exDlg:not([hidden])");
   assert.equal(await page.$eval("#exDlgT", e => e.textContent), "Las 2 excepciones de este sorteo");

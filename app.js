@@ -1,4 +1,4 @@
-/* Amigo secreto v1.9.1 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.9.2 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -16,7 +16,8 @@ const IC = {
   money: svg('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/>'),
   cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
   users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .8 3.2 2.5 3.5 5.2"/>'),
-  ban: svg('<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>')
+  ban: svg('<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>')
 };
 /* ---------- enlaces ---------- */
 function encode(parts) {
@@ -552,7 +553,7 @@ function openDetail(id) {
   const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
   const nEx = all("SELECT (SELECT COUNT(*) FROM couples WHERE draw_id=?)+(SELECT COUNT(*) FROM exceptions WHERE draw_id=?) n", [id, id])[0].n;
   $("dHead").innerHTML = `${d.logo ? `<img class="logo" src="${esc(d.logo)}" alt="">` : ""}<div><h2>${esc(d.title || "Sorteo sin nombre")}</h2>
-    <div class="meta">${[d.budget && IC.money + esc(d.budget), d.date && IC.cal + esc(d.date), `${IC.users}${ps.length}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}${nEx ? `<button type="button" id="exInfoBtn" aria-haspopup="dialog">${IC.ban}${nEx} excepci${nEx > 1 ? "ones" : "ón"} <span class="q" aria-hidden="true">?</span></button>` : ""}</div></div>`;
+    <div class="meta">${[d.budget && IC.money + esc(d.budget), d.date && IC.cal + esc(d.date), `${IC.users}${ps.length}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}${nEx ? `<button type="button" id="exInfoBtn" aria-haspopup="dialog" aria-label="${nEx} excepci${nEx > 1 ? "ones" : "ón"}: ver detalles">${IC.ban}${nEx} excepci${nEx > 1 ? "ones" : "ón"}<span class="q">${IC.info}</span></button>` : ""}</div></div>`;
   if (nEx) $("exInfoBtn").onclick = () => showExceptions(id);
   const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
   $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
@@ -657,7 +658,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.9.1";
+const APP_VERSION = "1.9.2";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
