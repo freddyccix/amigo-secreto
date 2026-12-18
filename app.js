@@ -1,4 +1,4 @@
-/* Amigo secreto v1.1.1 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.2.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -420,6 +420,8 @@ function openDetail(id) {
   const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
   $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
   $("dCount").textContent = `${sent} de ${others.length} enlaces enviados`;
+  const anySent = ps.some(p => p.sent);
+  $("redoBtn").hidden = anySent; $("redoHint").hidden = anySent;
   const mine = ps.find(p => p.name === d.me);
   $("dMine").hidden = !mine;
   if (mine) $("dMine").innerHTML = `<b>Tu enlace, ${esc(mine.name)}</b><br><span class="hint" style="color:inherit">Solo muestra tu resultado.</span><br><a href="${esc(linkFor(mine.code))}" target="_blank" rel="noopener">Ver mi amigo secreto</a>`;
@@ -448,6 +450,25 @@ $("delBtn").onclick = async () => {
   if (!await ask(`Se eliminará “${t}”. Los enlaces que ya enviaste seguirán funcionando.`)) return;
   removeDraw(cur);
   await persist(); renderHome(); show("home");
+};
+
+/* volver a sortear: mismos participantes, excepciones, monto, fecha y logo */
+$("redoBtn").onclick = async () => {
+  const id = cur, d = all("SELECT * FROM draws WHERE id=?", [id])[0];
+  const ps = all("SELECT id,name,code,sent FROM participants WHERE draw_id=? ORDER BY id", [id]);
+  if (!ps.length || ps.some(p => p.sent)) return;
+  const banned = new Set();
+  all("SELECT a,b,both FROM exceptions WHERE draw_id=?", [id]).forEach(x => { banned.add(x.a + SEP + x.b); if (x.both) banned.add(x.b + SEP + x.a); });
+  all("SELECT a,b FROM couples WHERE draw_id=?", [id]).forEach(x => { banned.add(x.a + SEP + x.b); banned.add(x.b + SEP + x.a); });
+  const names = ps.map(p => p.name), res = assign(names, banned);
+  if (!res) return;
+  const first = ps[0].code, logoPart = first.split(".")[1] || "", siteLogo = decode(first)?.[4] || "";
+  db.run("BEGIN");
+  ps.forEach(p => db.run("UPDATE participants SET code=? WHERE id=?", [encode([p.name, res.get(p.name), d.budget || "", d.date || "", siteLogo]) + (logoPart ? "." + logoPart : ""), p.id]));
+  db.run("COMMIT");
+  await persist();
+  await drawShow(names);
+  openDetail(id);
 };
 
 function ask(msg) {
