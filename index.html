@@ -227,7 +227,7 @@ textarea{min-height:150px;resize:vertical}
 .info span{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:700}
 .hideBtn{background:transparent;color:#fff;text-decoration:underline;margin-top:16px;font-weight:700}
 .bad{background:var(--panel);color:var(--pink);border-radius:18px;padding:20px;margin-top:20px}
-canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 </style>
 <section id="rev" hidden>
   <img class="toplogo" id="toplogo" alt="" hidden>
@@ -260,8 +260,8 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <style>
 .dshow{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#b01d33,#5a0a17 70%);display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center}
 .dshow .chip{position:absolute;left:50%;top:44%;background:#fff;color:#6d0f1e;font-weight:800;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:translate(-50%,-50%);transition:transform 1s cubic-bezier(.5,0,.3,1),opacity .4s}
-.dshow .big{position:absolute;left:50%;top:44%;width:150px;height:140px;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
-.dshow .big.in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.dshow .big{position:absolute;left:calc(50% - 75px);top:calc(44% - 70px);width:150px;height:140px;transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.dshow .big.in{opacity:1;transform:scale(1)}
 .dshow .big .bx{position:absolute;bottom:0;left:8px;width:134px;height:100px;background:var(--gold);border-radius:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.12)}
 .dshow .big .ld{position:absolute;bottom:92px;left:0;width:150px;height:32px;background:#ffd76e;border-radius:8px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
 .dshow .big .rb{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#c4142f}
