@@ -124,7 +124,7 @@ select{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;b
 .gift.open .box{animation:sink .8s .3s forwards}
 @keyframes sink{to{transform:translateY(40px) scale(.9);opacity:.0}}
 .tap{margin:0;font-weight:800;color:var(--gold)}
-.name{position:absolute;inset:0;display:grid;place-content:center;gap:6px;opacity:0;transform:scale(.4);transition:opacity .6s .5s,transform .8s .5s cubic-bezier(.2,1.6,.4,1)}
+.name{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:6px;opacity:0;transform:scale(.4);transition:opacity .6s .5s,transform .8s .5s cubic-bezier(.2,1.6,.4,1)}
 .name.show{opacity:1;transform:scale(1)}
 .name small{font-weight:800;font-size:17px;opacity:.9}
 .name strong{font-family:"Lilita One",system-ui;font-weight:400;font-size:clamp(44px,13vw,76px);line-height:1;color:var(--gold);text-shadow:0 4px 0 var(--deep);overflow-wrap:anywhere;padding:0 10px}
