@@ -40,12 +40,11 @@ function reveal(code) {
   show("rev");
   const p = decode(code);
   if (!p) { $("bad").hidden = false; $("gift").hidden = true; $("tap").hidden = true; return; }
-  const [giver, receiver, budget, date, event] = p;
+  const [giver, receiver, budget, date] = p;
   document.title = "Amigo secreto de " + giver;
   $("hi").textContent = `¡Hola, ${giver}!`;
   $("who").textContent = receiver;
-  if (event) { $("tag").textContent = event; $("tag").hidden = false; }
-  $("info").innerHTML = [event && `🎄 ${esc(event)}`, budget && `💰 ${esc(budget)}`, date && `📅 ${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
+  $("info").innerHTML = [budget && `💰 ${esc(budget)}`, date && `📅 ${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
 }
 $("gift").addEventListener("click", () => {
   if (opened) return;
@@ -284,7 +283,7 @@ $("f").addEventListener("submit", async e => {
   db.run("BEGIN");
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
-  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, title])]));
+  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date])]));
   pairs.forEach(([a, b]) => db.run("INSERT INTO couples(draw_id,a,b) VALUES(?,?,?)", [id, a, b]));
   db.run("COMMIT");
   await persist();
@@ -307,7 +306,7 @@ function openDetail(id) {
   $("dMine").hidden = !mine;
   if (mine) $("dMine").innerHTML = `<b>Tu enlace, ${esc(mine.name)}</b><br><span class="hint" style="color:inherit">Solo muestra tu resultado.</span><br><a href="${esc(linkFor(mine.code))}" target="_blank" rel="noopener">Ver mi amigo secreto</a>`;
   $("dLinks").innerHTML = others.map(p => {
-    const msg = `🎁 ¡Hola ${p.name}! Este es tu amigo secreto${d.title ? " de " + d.title : ""}. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`;
+    const msg = `🎁 ¡Hola ${p.name}! Este es tu amigo secreto. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`;
     return `<li><b>${esc(p.name)}</b>
       <button type="button" data-copy="${p.id}">Copiar enlace</button>
       <a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-wa="${p.id}">WhatsApp</a>
