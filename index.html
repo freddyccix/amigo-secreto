@@ -61,10 +61,10 @@ textarea{min-height:150px;resize:vertical}
 .opts{display:grid;gap:10px}
 </style>
 <section id="lock" hidden>
-  <div class="hero"><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><h1>Amigo secreto</h1><p id="lockMsg">Tus sorteos se guardan solo en este teléfono.</p></div>
+  <div class="hero"><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><h1>Amigo secreto</h1><p id="lockMsg">Tus sorteos se guardan solo en este dispositivo.</p></div>
   <div class="card" id="lockSetup" hidden>
     <h2 style="font-size:26px">Protege tus sorteos</h2>
-    <p class="hint">Elige cómo abrir la app. Así nadie más que tome tu teléfono ve tus sorteos.</p>
+    <p class="hint">Elige cómo abrir la app. Así nadie más que tome tu dispositivo ve tus sorteos.</p>
     <div class="opts">
       <button class="main" id="useKey" type="button" hidden>Usar huella o Face ID</button>
       <button class="gold" id="usePin" type="button">Usar un PIN</button>
@@ -87,7 +87,7 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <div class="card" id="wipeBox" hidden>
     <h2 style="font-size:24px">Empezar de cero</h2>
-    <p>Esto borra todos los sorteos guardados en este teléfono. Los enlaces que ya enviaste siguen funcionando.</p>
+    <p>Esto borra todos los sorteos guardados en este dispositivo. Los enlaces que ya enviaste siguen funcionando.</p>
     <button class="main" id="wipeYes" type="button" >Borrar todo</button>
     <button class="ghost" id="wipeNo" type="button">Cancelar</button>
   </div>
@@ -134,8 +134,8 @@ textarea{min-height:150px;resize:vertical}
     <input type="file" id="impFile" accept=".sqlite,.db,application/octet-stream,application/x-sqlite3" hidden>
   </div>
   <p class="foot" id="bakMsg"></p>
-  <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver">Amigo secreto v1.7.1</p>
+  <p class="foot">Tus sorteos quedan guardados en este dispositivo. Guarda un respaldo de vez en cuando.</p>
+  <p class="ver">Amigo secreto v1.7.2</p>
 </section>
 
 <!-- Nuevo sorteo -->
@@ -382,6 +382,6 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="app.js?v=1.7.1"></script>
+<script src="app.js?v=1.7.2"></script>
 </body>
 </html>

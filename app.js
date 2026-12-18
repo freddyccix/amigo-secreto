@@ -1,4 +1,4 @@
-/* Amigo secreto v1.7.1 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.7.2 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -164,7 +164,9 @@ function loadScript(src) { return new Promise((ok, no) => { const s = document.c
 async function openDb(bytes) {
   if (!SQL) { await loadScript("lib/sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => "lib/" + f }); }
   const d = new SQL.Database(bytes || undefined);
-  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA); d.run(CLEAN);
+  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA);
+  try { d.run("ALTER TABLE draws ADD COLUMN redone INTEGER DEFAULT 0"); } catch {}
+  d.run(CLEAN);
   return d;
 }
 const all = (sql, p = []) => { const st = db.prepare(sql); st.bind(p); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
@@ -174,6 +176,7 @@ DELETE FROM couples WHERE draw_id NOT IN (SELECT id FROM draws);
 DELETE FROM exceptions WHERE draw_id NOT IN (SELECT id FROM draws);`;
 function removeDraw(id) {
   db.run("BEGIN");
+  if (wasSent) db.run("UPDATE draws SET redone=1 WHERE id=?", [id]);
   ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
   db.run("DELETE FROM draws WHERE id=?", [id]);
   db.run("COMMIT");
@@ -218,7 +221,7 @@ async function lockSettings() {
   $("lockMsg").textContent = `Bloqueo actual: ${now}.`;
   lockPane("lockSetup");
 }
-$("setupCancel").onclick = () => { $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono."; if (db) { renderHome(); show("home"); } else enterApp(); };
+$("setupCancel").onclick = () => { $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este dispositivo."; if (db) { renderHome(); show("home"); } else enterApp(); };
 $("lockBtn").onclick = lockSettings;
 $("usePin").onclick = () => { pinMode = "new"; $("pinLabel").textContent = "Crea un PIN de 4 a 8 números"; $("pin2").hidden = false; $("forgot").hidden = true; lockPane("pinForm"); $("pin").focus(); };
 $("useNone").onclick = () => { lockCfg.set({ type: "none" }); enterApp(); };
@@ -260,7 +263,7 @@ $("wipeYes").onclick = async () => { await wipeBytes(); localStorage.removeItem(
 
 /* ---------- app del organizador ---------- */
 async function enterApp() {
-  $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este teléfono.";
+  $("setupCancel").hidden = true; $("lockMsg").textContent = "Tus sorteos se guardan solo en este dispositivo.";
   show("loading");
   try {
     db = await openDb(await loadBytes());
@@ -490,10 +493,12 @@ $("f").addEventListener("submit", async e => {
   if (!res) return fail("Con esas excepciones no hay forma de sortear. Agrega participantes o quita alguna excepción.");
   const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
   const where = ["g", "t", "b"].filter(k => $("lw_" + k).checked).join("") || "-";
+  const wasSent = editId ? all("SELECT COUNT(*) n FROM participants WHERE draw_id=? AND sent=1", [editId])[0].n > 0 : false;
   db.run("BEGIN");
   let id = editId;
   if (id) db.run("UPDATE draws SET title=?,budget=?,date=?,me=?,logo=? WHERE id=?", [title, budget, date, me, logoData, id]);
   else { db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]); id = all("SELECT last_insert_rowid() id")[0].id; }
+  if (wasSent) db.run("UPDATE draws SET redone=1 WHERE id=?", [id]);
   ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
   names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value, where]) + (linkLogo ? "." + linkLogo : "")]));
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
@@ -524,13 +529,13 @@ async function openEdit(id) {
   const where = fp[5] || "gt";
   ["g", "t", "b"].forEach(k => $("lw_" + k).checked = where.includes(k));
   showLogo(); $("logoWhere").hidden = !(linkLogo || $("logoSel").value);
-  $("lockTxt").textContent = `Ya enviaste ${sent} enlace${sent === 1 ? "" : "s"}. Puedes cambiar el nombre del sorteo, que solo ves tú. Para cambiar lo demás hay que rehacer el sorteo y enviar enlaces nuevos a todos.`;
+  $("lockTxt").textContent = `Ya enviaste ${sent} enlace${sent === 1 ? "" : "s"}. Puedes cambiar el nombre del sorteo, que solo ves tú. Para cambiar lo demás hay que rehacer el sorteo y enviar enlaces nuevos a todos; los anteriores seguirán abriéndose con el resultado viejo.`;
   setEditMode(id, sent > 0);
   show("edit");
 }
 $("editBtn").onclick = () => openEdit(cur);
 $("remake").onclick = async () => {
-  if (!await ask("Se generarán enlaces nuevos para todos y los que ya enviaste dejarán de servir. Tendrás que reenviarlos.", "Sí, rehacer")) return;
+  if (!await ask("Se hará un sorteo nuevo con enlaces nuevos para todos. Los enlaces que ya enviaste seguirán abriéndose con el resultado anterior, así que avisa a todos que solo vale el nuevo. El mensaje de WhatsApp lo dirá.", "Sí, rehacer")) return;
   setEditMode(editId, false);
 };
 
@@ -599,7 +604,9 @@ function openDetail(id) {
   $("dMine").hidden = !mine;
   if (mine) $("dMine").innerHTML = `<b>Tu enlace, ${esc(mine.name)}</b><br><span class="hint" style="color:inherit">Solo muestra tu resultado.</span><br><a href="${esc(linkFor(mine.code))}" target="_blank" rel="noopener">Ver mi amigo secreto</a>`;
   $("dLinks").innerHTML = others.map(p => {
-    const msg = `🎁 ¡Hola ${p.name}! Este es tu amigo secreto. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`;
+    const msg = d.redone
+      ? `🎁 ¡Hola ${p.name}! Rehicimos el sorteo, así que este es tu nuevo amigo secreto. Olvida el enlace anterior: ya no vale. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`
+      : `🎁 ¡Hola ${p.name}! Este es tu amigo secreto. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`;
     return `<li><b>${esc(p.name)}</b>
       <button type="button" data-copy="${p.id}">Copiar enlace</button>
       <a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-wa="${p.id}">WhatsApp</a>
@@ -652,7 +659,7 @@ function ask(msg, yes = "Sí, eliminar") {
   });
 }
 $("allBtn").onclick = async () => {
-  if (!await ask("Se borrarán todos tus sorteos de este teléfono. Los enlaces que ya enviaste seguirán funcionando.")) return;
+  if (!await ask("Se borrarán todos tus sorteos de este dispositivo. Los enlaces que ya enviaste seguirán funcionando.")) return;
   db.run("BEGIN"); ["participants", "couples", "exceptions", "draws"].forEach(t => db.run(`DELETE FROM ${t}`)); db.run("COMMIT");
   await persist(); renderHome();
   $("bakMsg").textContent = "Se borraron todos los sorteos.";
@@ -682,7 +689,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.7.1";
+const APP_VERSION = "1.7.2";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
