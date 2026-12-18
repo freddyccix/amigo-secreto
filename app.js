@@ -1,4 +1,4 @@
-/* Amigo secreto v1.2.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.3.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -57,19 +57,35 @@ function reveal(code) {
   $("who").textContent = receiver;
   $("info").innerHTML = [budget && `${IC.money}${esc(budget)}`, date && `${IC.cal}${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
 }
+function burstLines(svgEl, cx, cy, r1, r2, n) {
+  const NS = "http://www.w3.org/2000/svg", cols = ["var(--red)", "var(--ink)", "var(--gold)"];
+  svgEl.innerHTML = "";
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2 - Math.PI / 2 + (k % 2 ? .12 : 0), l = document.createElementNS(NS, "line");
+    const rr = k % 2 ? r2 * .8 : r2;
+    l.setAttribute("x1", cx + Math.cos(a) * r1); l.setAttribute("y1", cy + Math.sin(a) * r1);
+    l.setAttribute("x2", cx + Math.cos(a) * rr); l.setAttribute("y2", cy + Math.sin(a) * rr);
+    l.setAttribute("pathLength", 100); l.setAttribute("stroke", cols[k % 3]);
+    l.style.animationDelay = (k % 3) * 60 + "ms";
+    svgEl.appendChild(l);
+  }
+  svgEl.classList.remove("go"); svgEl.getBoundingClientRect(); svgEl.classList.add("go");
+}
 $("gift").addEventListener("click", () => {
   if (opened) return;
   opened = true;
   const g = $("gift");
-  g.classList.remove("idle"); g.classList.add("shake");
-  $("tap").textContent = "…";
+  g.classList.remove("idle"); g.classList.add("tug");
+  $("tap").hidden = true;
   setTimeout(() => {
-    g.classList.remove("shake"); g.classList.add("open");
-    $("nm").classList.add("show"); $("tap").hidden = true;
+    g.classList.remove("tug"); g.classList.add("open");
+    const st = g.parentElement.getBoundingClientRect(), b = $("burst");
+    b.setAttribute("viewBox", `0 0 ${st.width} ${st.height}`);
+    burstLines(b, st.width / 2, st.height / 2, 70, 130, 14);
+    $("nm").classList.add("show");
     $("info").hidden = false; $("hideBtn").hidden = false;
     $("sub").textContent = "¡Shh! Guárdalo en secreto hasta el día del intercambio y prepara un regalo que le saque una sonrisa.";
-    confetti();
-  }, 650);
+  }, 320);
 });
 $("hideBtn").addEventListener("click", () => {
   const vis = $("nm").classList.toggle("show");
@@ -382,29 +398,45 @@ $("f").addEventListener("submit", async e => {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function drawShow(names) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const box = $("drawShow"), chips = $("chips"), big = $("big");
+  const box = $("drawShow"), chips = $("chips"), sv = $("showSvg"), T = $("showT"), P = $("showP");
   let skip = false; box.onclick = () => skip = true;
-  $("stars").innerHTML = Array.from({ length: 18 }, () => `<i class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s"></i>`).join("");
+  const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .42, R = Math.min(W * .34, H * .24, 210);
+  const say = async (t, p = "") => { T.classList.add("swap"); await wait(220); T.textContent = t; P.textContent = p; T.classList.remove("swap"); };
+  sv.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  sv.innerHTML = `<circle class="track" cx="${cx}" cy="${cy}" r="${R}" pathLength="100" transform="rotate(-90 ${cx} ${cy})"/>
+    <circle class="run" cx="${cx}" cy="${cy}" r="${R}" pathLength="100" transform="rotate(-90 ${cx} ${cy})"/>
+    <g class="art" transform="translate(${cx - 70} ${cy - 66}) scale(.7)">
+      <g class="body"><rect class="d red" x="34" y="84" width="132" height="98" rx="10" pathLength="100"/><rect class="d pap" x="89" y="84" width="22" height="98" pathLength="100"/></g>
+      <g class="lidg"><rect class="d red" x="22" y="56" width="156" height="32" rx="8" pathLength="100"/><rect class="d pap" x="89" y="56" width="22" height="32" pathLength="100"/>
+      <path class="d pap" pathLength="100" d="M100 55c-9-20-36-26-39-12s25 13 39 12z"/><path class="d pap" pathLength="100" d="M100 55c9-20 36-26 39-12s-25 13-39 12z"/></g>
+    </g><g class="burst2"></g>`;
+  const track = sv.querySelector(".track"), run = sv.querySelector(".run"), art = sv.querySelector(".art"), b2 = sv.querySelector(".burst2");
   chips.innerHTML = names.map(n => `<span class="chip">${esc(n)}</span>`).join("");
-  big.className = "big"; $("showT").textContent = "Mezclando nombres…"; $("showP").textContent = "";
-  box.hidden = false;
-  const els = [...chips.children], W = Math.min(innerWidth, 700), H = innerHeight;
-  const place = () => els.forEach(el => { const a = Math.random() * Math.PI * 2, r = .28 + Math.random() * .14; el.style.transform = `translate(calc(-50% + ${Math.cos(a) * W * r}px), calc(-50% + ${Math.sin(a) * H * r * .8}px)) rotate(${(Math.random() - .5) * 30}deg)`; });
-  els.forEach(el => { el.style.transition = "none"; el.style.opacity = 0; });
-  place(); chips.offsetWidth;
-  els.forEach((el, i) => { el.style.transition = ""; el.style.transitionDelay = i * 40 + "ms"; el.style.opacity = 1; });
-  for (let k = 0; k < 3 && !skip; k++) { await wait(k ? 700 : 500); place(); }
-  if (!skip) await wait(900);
-  big.classList.add("in");
-  $("showT").textContent = "Guardando cada secreto…";
-  els.forEach((el, i) => { el.style.transitionDelay = i * 60 + "ms"; el.style.transform = "translate(-50%,-50%) scale(.2)"; el.style.opacity = 0; });
-  if (!skip) await wait(900 + els.length * 60);
-  big.classList.add("shk");
+  const els = [...chips.children];
+  els.forEach((el, k) => { const a = (k / els.length) * Math.PI * 2 - Math.PI / 2; el.style.left = cx + Math.cos(a) * R + "px"; el.style.top = cy + Math.sin(a) * R + "px"; });
+  T.textContent = "Mezclando nombres…"; P.textContent = "";
+  box.hidden = false; box.getBoundingClientRect(); box.classList.add("on");
+  track.classList.add("on");
+  els.forEach((el, k) => setTimeout(() => el.classList.add("in"), 200 + k * 90));
+  if (!skip) await wait(400 + els.length * 90 + 400);
+  /* se reacomodan en otro orden alrededor del círculo */
+  const order = shuffle(els.map((_, k) => k));
+  els.forEach((el, k) => { const a = (order[k] / els.length) * Math.PI * 2 - Math.PI / 2; el.style.left = cx + Math.cos(a) * R + "px"; el.style.top = cy + Math.sin(a) * R + "px"; });
   if (!skip) await wait(1000);
-  big.classList.add("pop"); confetti();
-  $("showT").textContent = "¡Sorteo listo!";
-  $("showP").textContent = "Ahora envía a cada persona su enlace.";
-  await wait(skip ? 700 : 1700);
+  await say("Formando la cadena…", "Cada persona le regala a la siguiente.");
+  run.classList.add("on");
+  if (!skip) await wait(3000);
+  await say("Guardando cada secreto…");
+  els.forEach((el, k) => { el.style.left = cx + "px"; el.style.top = cy + "px"; setTimeout(() => el.classList.add("go"), k * 40); });
+  track.classList.add("fade"); run.classList.add("fade");
+  if (!skip) await wait(700);
+  art.classList.add("on");
+  if (!skip) await wait(1500);
+  art.classList.add("pop");
+  burstLines(b2, cx, cy - 6, 80, 150, 16);
+  await say("¡Sorteo listo!", "Ahora envía a cada persona su enlace.");
+  await wait(skip ? 900 : 1900);
+  box.classList.remove("on"); await wait(400);
   box.hidden = true; box.onclick = null;
 }
 
@@ -507,6 +539,60 @@ $("impFile").addEventListener("change", async () => {
   } catch { $("bakMsg").textContent = "Ese archivo no es un respaldo válido de Amigo secreto."; }
   $("impFile").value = "";
 });
+
+/* ---------- modo claro / oscuro ---------- */
+const APP_VERSION = "1.3.0";
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+function paintTheme() {
+  const d = isDark();
+  $("themeBtn").innerHTML = d ? SUN : MOON;
+  $("themeBtn").setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = d ? "#1C1917" : "#F4EFE6");
+}
+$("themeBtn").onclick = () => {
+  const t = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("as-theme", t); } catch {}
+  paintTheme();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", paintTheme);
+paintTheme();
+
+/* ---------- aviso de nueva versión ---------- */
+const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate() {
+  try {
+    const v = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
+    if (!v?.version || !newer(String(v.version), APP_VERSION)) return;
+    $("updV").textContent = "Versión " + v.version;
+    $("updN").textContent = v.notes || "";
+    $("upd").hidden = false;
+  } catch {}
+}
+$("updGo").onclick = async () => {
+  $("updGo").textContent = "Actualizando…";
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch {}
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch {}
+  location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+};
+$("updLater").onclick = () => $("upd").hidden = true;
+checkUpdate();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+
+/* ---------- instalar en el teléfono ---------- */
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let deferredPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!standalone) $("instBtn").hidden = false; });
+if (!standalone && isIOS) $("instBtn").hidden = false;
+$("instBtn").onclick = async () => {
+  if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(() => {}); deferredPrompt = null; $("instBtn").hidden = true; return; }
+  $("iosGuide").hidden = false;
+};
+$("iosClose").onclick = () => $("iosGuide").hidden = true;
+addEventListener("appinstalled", () => $("instBtn").hidden = true);
 
 /* ---------- inicio ---------- */
 const code = location.hash.slice(1);
