@@ -1,74 +1,10 @@
-/* Pruebas de punta a punta: abren la app en Chrome sin pantalla y la usan como una persona. */
+/* Pruebas de punta a punta: crear, eliminar y rehacer sorteos usando la app como una persona. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const http = require("node:http");
-const fs = require("node:fs");
-const path = require("node:path");
-const puppeteer = require("puppeteer-core");
+const { setup, visible, titles, until, create, confirm, reloadHome } = require("./helpers");
 
-const ROOT = path.join(__dirname, "..");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".png": "image/png" };
-const CHROME = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(p => fs.existsSync(p));
-
-let server, base, browser;
-
-test.before(async () => {
-  server = http.createServer((req, res) => {
-    const u = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    const file = path.join(ROOT, u === "/" ? "index.html" : u);
-    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
-    fs.createReadStream(file).pipe(res);
-  });
-  await new Promise(ok => server.listen(0, "127.0.0.1", ok));
-  base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox", "--no-proxy-server"] });
-});
-test.after(async () => { await browser?.close(); server?.close(); });
-
-/* Página nueva y vacía (cada prueba con su propio almacenamiento). Cualquier error de JS hace fallar la prueba. */
-async function open() {
-  const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
-  page.on("console", m => { if (m.type() === "error" && !/service ?worker|favicon|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
-  page.on("requestfailed", r => { if (r.url().startsWith(base)) errors.push("no cargó " + r.url()); }); /* fuentes externas pueden fallar sin internet */
-  await page.setViewport({ width: 390, height: 844 });
-  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-  await page.goto(base, { waitUntil: "load" });
-  await page.waitForSelector("#useNone", { visible: true });
-  await page.click("#useNone");
-  await page.waitForSelector("#home:not([hidden])");
-  return { page, errors, close: () => ctx.close() };
-}
-
-const visible = (page, sel) => page.$eval(sel, el => !el.closest("[hidden]") && el.getClientRects().length > 0);
-const titles = page => page.$$eval("#draws .item b", els => els.map(e => e.textContent));
-const until = (page, fn, ...args) => page.waitForFunction(fn, { timeout: 8000 }, ...args);
-
-async function create(page, title, names = ["Ana", "Luis", "Montse", "Pedro"]) {
-  await page.click("#newBtn");
-  await page.waitForSelector("#edit:not([hidden])");
-  await page.type("#title", title);
-  await page.type("#names", names.join("\n"));
-  await page.click("#saveBtn");
-  await page.waitForSelector("#detail:not([hidden])", { timeout: 15000 });
-  await page.click('#detail [data-go="home"]');
-  await page.waitForSelector("#home:not([hidden])");
-}
-
-async function confirm(page, yes = true) {
-  await page.waitForSelector("#dlg:not([hidden])");
-  await page.click(yes ? "#dlgYes" : "#dlgNo");
-  await until(page, () => document.getElementById("dlg").hidden);
-}
-
-/* Al recargar, la app debe seguir mostrando lo mismo (se guardó de verdad). */
-async function reloadHome(page) {
-  await page.reload({ waitUntil: "load" });
-  await page.waitForSelector("#home:not([hidden])", { timeout: 15000 });
-}
+const env = setup();
+const open = () => env.open();
 
 test("crear dos sorteos", async () => {
   const { page, errors, close } = await open();

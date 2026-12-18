@@ -149,3 +149,15 @@ test("el sorteo dice que no se puede cuando las excepciones lo impiden", () => {
   const exc = [{ a: "Ana", b: "Luis", both: true }, { a: "Ana", b: "Montse", both: true }];
   assert.equal(Core.assign(names, Core.bannedSet(exc)), null);
 });
+
+/* ---------- respaldo ---------- */
+test("un respaldo real se reconoce; un archivo vacío, de texto o de otra app no", async () => {
+  const db = fresh(); seed(db, "A", ["Ana", "Luis", "Montse"]);
+  assert.equal(await Core.isBackup(db.export(), SQL), true);
+  assert.equal(await Core.isBackup(new Uint8Array(0), SQL), false, "vacío");
+  assert.equal(await Core.isBackup(new TextEncoder().encode("hola ".repeat(50)), SQL), false, "texto");
+  const other = new SQL.Database(); other.run("CREATE TABLE fotos(id INTEGER)");
+  assert.equal(await Core.isBackup(other.export(), SQL), false, "base de otra app");
+  const cut = db.export().slice(0, 50);
+  assert.equal(await Core.isBackup(cut, SQL), false, "cortado");
+});

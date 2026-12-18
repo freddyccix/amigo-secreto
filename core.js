@@ -124,6 +124,20 @@ DELETE FROM exceptions WHERE draw_id NOT IN (SELECT id FROM draws);`;
     return null;
   }
 
-  const api = { SEP, SCHEMA, CLEAN, prepare, rows, tx, removeDraw, wipeAll, saveDraw, shuffle, bannedSet, assign };
+  /* ¿Son estos bytes un respaldo de Amigo secreto? Revisa la cabecera de SQLite y que existan las tablas,
+     antes de reemplazar nada. Un archivo vacío o de otra app se rechaza. */
+  const HEADER = "SQLite format 3\u0000";
+  async function isBackup(bytes, SQLlib) {
+    if (!bytes || bytes.length < 100) return false;
+    for (let i = 0; i < HEADER.length; i++) if (bytes[i] !== HEADER.charCodeAt(i)) return false;
+    let d;
+    try {
+      d = new SQLlib.Database(bytes);
+      const t = rows(d, "SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name);
+      return t.includes("draws") && t.includes("participants");
+    } catch { return false; } finally { d?.close(); }
+  }
+
+  const api = { isBackup, SEP, SCHEMA, CLEAN, prepare, rows, tx, removeDraw, wipeAll, saveDraw, shuffle, bannedSet, assign };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Core = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

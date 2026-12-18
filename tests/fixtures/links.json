@@ -1,0 +1,105 @@
+{
+ "note": "Enlaces congelados en el formato de cada versión. NO regenerar: si una prueba falla, es la app la que rompió enlaces ya enviados.",
+ "links": [
+  {
+   "name": "v1.0 – sin logo",
+   "since": "1.0.0",
+   "hash": "s3ca33472d7fbe17a0129389332e605fba06bcb80b2b6c027ae2d9593ea7dcd556d9b8e88091e0d0aa32dd431dbc40eebe4dbd5a942c34fe7f6f5",
+   "expect": {
+    "badge": false,
+    "top": false,
+    "wm": false,
+    "giver": "Ana",
+    "receiver": "Luis",
+    "budget": "$20",
+    "date": "24 de diciembre"
+   }
+  },
+  {
+   "name": "v1.0 – logo JPG sin tipo en el enlace",
+   "since": "1.0.0",
+   "hash": "s489e0cbcbaecd82eccff3bd9fbcb84d7f504eb65cfa5a1b740b88c5ec6dffab1c8ea._9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj_2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj_wAARCAAQABADASIAAhEBAxEB_8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL_8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4-Tl5ufo6erx8vP09fb3-Pn6_8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL_8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3-Pn6_9oADAMBAAIRAxEAPwDg6KKK88_XT__Z",
+   "expect": {
+    "badge": true,
+    "top": true,
+    "wm": false,
+    "clear": false,
+    "giver": "Luis",
+    "receiver": "Montse",
+    "budget": "$15",
+    "date": ""
+   }
+  },
+  {
+   "name": "v1.5 – PNG transparente en regalo, arriba y fondo",
+   "since": "1.5.0",
+   "hash": "s0c72421934dbf048f6753ee9f080cd9df5cddd67968904104ceafab86685f8ee411d2c6d47beef1893114c86efa4feadeabe1ec6f4e8607f6cd8caa779e28c8c.p~iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8_9hAAAAKklEQVR4XmNgGAWM6EFwRM7qP75gsXl0DEUPEz7FxIBRAxgGQRiMAgYGAM2RBBB9l3PwAAAAAElFTkSuQmCC",
+   "expect": {
+    "badge": true,
+    "top": true,
+    "wm": true,
+    "clear": true,
+    "giver": "Montse",
+    "receiver": "Pedro",
+    "budget": "$30",
+    "date": "sábado 20"
+   }
+  },
+  {
+   "name": "v1.5 – logo solo de fondo",
+   "since": "1.5.0",
+   "hash": "sfede1194a2ea32e084e75dd9f520aebb75e6cdf5738ee5f842c6ea42.j~_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj_2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj_wAARCAAQABADASIAAhEBAxEB_8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL_8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4-Tl5ufo6erx8vP09fb3-Pn6_8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL_8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3-Pn6_9oADAMBAAIRAxEAPwDg6KKK88_XT__Z",
+   "expect": {
+    "badge": false,
+    "top": false,
+    "wm": true,
+    "giver": "Pedro",
+    "receiver": "Ana",
+    "budget": "",
+    "date": ""
+   }
+  },
+  {
+   "name": "v1.5 – logo desactivado",
+   "since": "1.5.0",
+   "hash": "s88ffbd3163d24ae6072f00e72a657e3d1689db90dbf2ceb355a7694e1fc31b55612209a4.j~_9j_4AAQSkZJRgABAQAAAQABAAD_2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj_2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj_wAARCAAQABADASIAAhEBAxEB_8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL_8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4-Tl5ufo6erx8vP09fb3-Pn6_8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL_8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3-Pn6_9oADAMBAAIRAxEAPwDg6KKK88_XT__Z",
+   "expect": {
+    "badge": false,
+    "top": false,
+    "wm": false,
+    "giver": "Sofía",
+    "receiver": "Ana",
+    "budget": "$10",
+    "date": ""
+   }
+  },
+  {
+   "name": "tildes, eñes y emoji",
+   "since": "1.0.0",
+   "hash": "sb64f02a0fb4572f243942bd551459cd2c74c64c00736c7251ab1b40d0df3a79be6a63efeee574e69deacea7723cc116458fc2071635265b16322fa4f16eb656c4d49c87b8d664404887b9cfe627e300e84b5891ecbde482a06b3c584104cec235547",
+   "expect": {
+    "badge": false,
+    "top": false,
+    "wm": false,
+    "giver": "José Ñandú 🎄",
+    "receiver": "María-José",
+    "budget": "S/ 50",
+    "date": "domingo 21"
+   }
+  },
+  {
+   "name": "mínimo: solo nombres",
+   "since": "1.0.0",
+   "hash": "s1718e760f70a426f46525fc78bd9477d8312981511002091f2a694c6",
+   "expect": {
+    "badge": false,
+    "top": false,
+    "wm": false,
+    "giver": "Pedro",
+    "receiver": "Sofía",
+    "budget": "",
+    "date": ""
+   }
+  }
+ ]
+}
