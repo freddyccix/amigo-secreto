@@ -197,7 +197,7 @@ async function enterApp() {
     if (migrateOld()) await persist();
     navigator.storage?.persist?.().catch(() => {});
   } catch (e) {
-    $("loading").textContent = "No se pudo abrir la base de datos en este navegador.";
+    $("loading").textContent = "No se pudieron abrir tus sorteos en este navegador.";
     return;
   }
   renderHome(); show("home");
