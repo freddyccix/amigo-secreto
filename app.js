@@ -1,0 +1,364 @@
+/* Amigo secreto — datos en SQLite (sql.js) guardados en este dispositivo */
+{
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const SEP = "\u001f";
+const BASE = location.origin + location.pathname;
+const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+const unhex = s => new Uint8Array(s.match(/../g).map(h => parseInt(h, 16)));
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+/* ---------- enlaces ---------- */
+function encode(parts) {
+  const data = enc.encode(parts.join(SEP));
+  const key = rand(data.length);
+  return "s" + hex(key) + hex(data.map((b, i) => b ^ key[i]));
+}
+function decode(code) {
+  if (!/^s([0-9a-f]{2})+$/.test(code)) return null;
+  const all = unhex(code.slice(1));
+  if (all.length % 2) return null;
+  const n = all.length / 2, key = all.slice(0, n), c = all.slice(n);
+  try {
+    const p = dec.decode(c.map((b, i) => b ^ key[i]), { fatal: true }).split(SEP);
+    return p.length >= 4 && p[0] && p[1] ? p : null;
+  } catch { return null; }
+}
+const linkFor = code => BASE + "#" + code;
+
+/* ---------- vistas ---------- */
+const VIEWS = ["lock", "home", "edit", "detail", "rev", "loading"];
+function show(v) { VIEWS.forEach(x => $(x).hidden = x !== v); scrollTo(0, 0); }
+document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "home") renderHome(); show(g.dataset.go); } });
+
+/* ---------- modo participante ---------- */
+let opened = false;
+function reveal(code) {
+  show("rev");
+  const p = decode(code);
+  if (!p) { $("bad").hidden = false; $("gift").hidden = true; $("tap").hidden = true; return; }
+  const [giver, receiver, budget, date, event] = p;
+  document.title = "Amigo secreto de " + giver;
+  $("hi").textContent = `¡Hola, ${giver}!`;
+  $("who").textContent = receiver;
+  if (event) { $("tag").textContent = event; $("tag").hidden = false; }
+  $("info").innerHTML = [event && `🎄 ${esc(event)}`, budget && `💰 ${esc(budget)}`, date && `📅 ${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
+}
+$("gift").addEventListener("click", () => {
+  if (opened) return;
+  opened = true;
+  const g = $("gift");
+  g.classList.remove("idle"); g.classList.add("shake");
+  $("tap").textContent = "…";
+  setTimeout(() => {
+    g.classList.remove("shake"); g.classList.add("open");
+    $("nm").classList.add("show"); $("tap").hidden = true;
+    $("info").hidden = false; $("hideBtn").hidden = false;
+    confetti();
+  }, 650);
+});
+$("hideBtn").addEventListener("click", () => {
+  const vis = $("nm").classList.toggle("show");
+  $("hideBtn").textContent = vis ? "Ocultar el nombre" : "Mostrar el nombre";
+});
+
+const cv = $("cf"), cx = cv.getContext("2d");
+let bits = [], raf = 0;
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const d = devicePixelRatio;
+  cv.width = innerWidth * d; cv.height = innerHeight * d;
+  const cols = ["#f6c445", "#ffffff", "#ff5a6e", "#7fd8ff", "#25d366"];
+  bits = Array.from({ length: 160 }, () => ({
+    x: cv.width / 2, y: cv.height * .45, vx: (Math.random() - .5) * 22 * d, vy: (-Math.random() * 20 - 6) * d,
+    r: Math.random() * Math.PI, vr: (Math.random() - .5) * .4, w: (6 + Math.random() * 6) * d, c: cols[Math.random() * cols.length | 0]
+  }));
+  cancelAnimationFrame(raf);
+  const step = () => {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of bits) {
+      p.vy += .55 * d; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); cx.restore();
+    }
+    bits = bits.filter(p => p.y < cv.height + 40);
+    if (bits.length) raf = requestAnimationFrame(step); else cx.clearRect(0, 0, cv.width, cv.height);
+  };
+  step();
+}
+
+/* ---------- almacenamiento (IndexedDB guarda el archivo SQLite) ---------- */
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const r = indexedDB.open("amigo-secreto", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv");
+  r.onerror = () => rej(r.error);
+  r.onsuccess = () => {
+    const tx = r.result.transaction("kv", mode), st = tx.objectStore("kv");
+    const q = fn(st);
+    tx.oncomplete = () => res(q?.result); tx.onerror = () => rej(tx.error);
+  };
+});
+const loadBytes = () => idb("readonly", s => s.get("db"));
+const saveBytes = b => idb("readwrite", s => s.put(b, "db"));
+const wipeBytes = () => idb("readwrite", s => s.delete("db"));
+
+let SQL, db;
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS draws(id INTEGER PRIMARY KEY, title TEXT, budget TEXT, date TEXT, me TEXT, logo TEXT, created_at TEXT DEFAULT (datetime('now','localtime')));
+CREATE TABLE IF NOT EXISTS participants(id INTEGER PRIMARY KEY, draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, name TEXT, code TEXT, sent INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS couples(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT);`;
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function openDb(bytes) {
+  if (!SQL) { await loadScript("lib/sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => "lib/" + f }); }
+  const d = new SQL.Database(bytes || undefined);
+  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA);
+  return d;
+}
+const all = (sql, p = []) => { const st = db.prepare(sql); st.bind(p); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
+async function persist() { await saveBytes(db.export()); }
+
+/* migra el sorteo de la versión anterior (sin base de datos) */
+function migrateOld() {
+  try {
+    const old = JSON.parse(localStorage.getItem("as-draw") || "null");
+    if (!old?.list?.length) return false;
+    db.run("INSERT INTO draws(title,me) VALUES(?,?)", ["Sorteo anterior", old.me || ""]);
+    const id = all("SELECT last_insert_rowid() id")[0].id;
+    old.list.forEach(x => db.run("INSERT INTO participants(draw_id,name,code,sent) VALUES(?,?,?,?)", [id, x.name, x.code, x.sent ? 1 : 0]));
+    localStorage.removeItem("as-draw");
+    return true;
+  } catch { return false; }
+}
+
+/* ---------- bloqueo ---------- */
+const lockCfg = { get() { try { return JSON.parse(localStorage.getItem("as-lock") || "null"); } catch { return null; } }, set(v) { localStorage.setItem("as-lock", JSON.stringify(v)); } };
+function lockPane(id) { ["lockSetup", "pinForm", "keyBox", "wipeBox"].forEach(x => $(x).hidden = x !== id); show("lock"); }
+let pinMode = "unlock";
+async function pinHash(pin, salt) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 150000 }, k, 256));
+}
+async function startLock() {
+  const cfg = lockCfg.get();
+  if (!cfg) {
+    const can = window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false);
+    $("useKey").hidden = !can;
+    return lockPane("lockSetup");
+  }
+  if (cfg.type === "none") return enterApp();
+  if (cfg.type === "pin") { pinMode = "unlock"; $("pinLabel").textContent = "Escribe tu PIN"; $("pin2").hidden = true; lockPane("pinForm"); return; }
+  lockPane("keyBox");
+}
+$("usePin").onclick = () => { pinMode = "new"; $("pinLabel").textContent = "Crea un PIN de 4 a 8 números"; $("pin2").hidden = false; $("forgot").hidden = true; lockPane("pinForm"); $("pin").focus(); };
+$("useNone").onclick = () => { lockCfg.set({ type: "none" }); enterApp(); };
+$("useKey").onclick = async () => {
+  try {
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: rand(32), rp: { name: "Amigo secreto" },
+      user: { id: rand(16), name: "organizador", displayName: "Organizador del sorteo" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, timeout: 60000 } });
+    lockCfg.set({ type: "key", id: b64(c.rawId) });
+    enterApp();
+  } catch { $("useKey").textContent = "No se pudo activar. Prueba con un PIN"; }
+};
+$("pinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pin = $("pin").value.trim(), err = $("pinErr"); err.hidden = true;
+  if (!/^\d{4,8}$/.test(pin)) { err.textContent = "El PIN debe tener de 4 a 8 números."; err.hidden = false; return; }
+  if (pinMode === "new") {
+    if (pin !== $("pin2").value.trim()) { err.textContent = "Los dos PIN no coinciden."; err.hidden = false; return; }
+    const salt = rand(16);
+    lockCfg.set({ type: "pin", salt: b64(salt), hash: await pinHash(pin, salt) });
+    return enterApp();
+  }
+  const cfg = lockCfg.get();
+  if (await pinHash(pin, unb64(cfg.salt)) === cfg.hash) enterApp();
+  else { err.textContent = "PIN incorrecto."; err.hidden = false; $("pin").value = ""; }
+});
+$("keyGo").onclick = async () => {
+  $("keyErr").hidden = true;
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: unb64(lockCfg.get().id) }], userVerification: "required", timeout: 60000 } });
+    enterApp();
+  } catch { $("keyErr").textContent = "No se pudo verificar. Inténtalo de nuevo."; $("keyErr").hidden = false; }
+};
+$("forgot").onclick = $("forgot2").onclick = () => lockPane("wipeBox");
+$("wipeNo").onclick = () => startLock();
+$("wipeYes").onclick = async () => { await wipeBytes(); localStorage.removeItem("as-lock"); db = null; startLock(); };
+
+/* ---------- app del organizador ---------- */
+async function enterApp() {
+  show("loading");
+  try {
+    db = await openDb(await loadBytes());
+    if (migrateOld()) await persist();
+    navigator.storage?.persist?.().catch(() => {});
+  } catch (e) {
+    $("loading").textContent = "No se pudo abrir la base de datos en este navegador.";
+    return;
+  }
+  renderHome(); show("home");
+}
+
+function renderHome() {
+  const rows = all(`SELECT d.*, COUNT(p.id) n, SUM(p.sent) s FROM draws d LEFT JOIN participants p ON p.draw_id=d.id GROUP BY d.id ORDER BY d.id DESC`);
+  $("empty").hidden = rows.length > 0;
+  $("draws").innerHTML = rows.map(r => `<li><button class="item" type="button" data-open="${r.id}">
+    ${r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="">` : `<span class="ph">🎁</span>`}
+    <span><b>${esc(r.title || "Sorteo sin nombre")}</b><small>${r.n} participantes · ${r.s || 0} enlaces enviados${r.date ? " · " + esc(r.date) : ""}</small></span></button></li>`).join("");
+}
+$("draws").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open); });
+
+/* nuevo sorteo */
+let logoData = "";
+const readNames = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
+function fillMe() {
+  const cur = $("me").value;
+  $("me").innerHTML = '<option value="">Elige tu nombre</option>' + readNames().map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+}
+$("names").addEventListener("input", fillMe);
+$("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
+$("newBtn").onclick = () => {
+  $("f").reset(); logoData = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
+  show("edit");
+};
+$("logo").addEventListener("change", () => {
+  const file = $("logo").files[0]; if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(1, 192 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    logoData = c.toDataURL("image/png");
+    $("logoPrev").src = logoData; $("logoPrev").hidden = false; $("logoPh").hidden = true;
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function assign(names, banned) {
+  for (let t = 0; t < 200; t++) {
+    const givers = shuffle([...names]), used = new Set(), res = new Map();
+    const go = i => {
+      if (i === givers.length) return true;
+      const g = givers[i];
+      for (const r of shuffle([...names])) {
+        if (r === g || used.has(r) || banned.has(g + SEP + r)) continue;
+        used.add(r); res.set(g, r);
+        if (go(i + 1)) return true;
+        used.delete(r); res.delete(g);
+      }
+      return false;
+    };
+    if (go(0)) return res;
+  }
+  return null;
+}
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("err"), fail = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: "center" }); };
+  err.hidden = true;
+  const names = readNames(), seen = new Set();
+  const dup = names.find(n => { const k = n.toLowerCase(); if (seen.has(k)) return true; seen.add(k); });
+  if (names.length < 3) return fail("Necesitas al menos 3 participantes.");
+  if (dup) return fail(`“${dup}” está repetido. Agrega una inicial para diferenciarlos.`);
+  const lower = new Map(names.map(n => [n.toLowerCase(), n])), banned = new Set(), pairs = [];
+  for (const line of $("couples").value.split("\n").map(s => s.trim()).filter(Boolean)) {
+    const [a, b] = line.split("+").map(s => lower.get((s || "").trim().toLowerCase()));
+    if (!a || !b) return fail(`No reconozco la pareja “${line}”. Escribe los dos nombres igual que en la lista, con “+” entre ellos.`);
+    banned.add(a + SEP + b); banned.add(b + SEP + a); pairs.push([a, b]);
+  }
+  const me = $("iam").checked ? $("me").value : "";
+  if ($("iam").checked && !me) return fail("Elige cuál de los participantes eres tú.");
+  const res = assign(names, banned);
+  if (!res) return fail("Con esas parejas no hay forma de sortear. Agrega participantes o quita alguna restricción.");
+  const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
+  db.run("BEGIN");
+  db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
+  const id = all("SELECT last_insert_rowid() id")[0].id;
+  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, title])]));
+  pairs.forEach(([a, b]) => db.run("INSERT INTO couples(draw_id,a,b) VALUES(?,?,?)", [id, a, b]));
+  db.run("COMMIT");
+  await persist();
+  openDetail(id);
+});
+
+/* detalle */
+let cur = 0, delArmed = false;
+function openDetail(id) {
+  cur = id; delArmed = false; $("delBtn").textContent = "Eliminar sorteo";
+  const d = all("SELECT * FROM draws WHERE id=?", [id])[0];
+  const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
+  const cps = all("SELECT a,b FROM couples WHERE draw_id=?", [id]);
+  $("dHead").innerHTML = `${d.logo ? `<img class="logo" src="${esc(d.logo)}" alt="">` : ""}<div><h2>${esc(d.title || "Sorteo sin nombre")}</h2>
+    <div class="meta">${[d.budget && "💰 " + esc(d.budget), d.date && "📅 " + esc(d.date), `👥 ${ps.length}`, cps.length && `💑 ${cps.length} pareja${cps.length > 1 ? "s" : ""}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
+  const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
+  $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
+  $("dCount").textContent = `${sent} de ${others.length} enlaces enviados`;
+  const mine = ps.find(p => p.name === d.me);
+  $("dMine").hidden = !mine;
+  if (mine) $("dMine").innerHTML = `<b>Tu enlace, ${esc(mine.name)}</b><br><span class="hint" style="color:inherit">Solo muestra tu resultado.</span><br><a href="${esc(linkFor(mine.code))}" target="_blank" rel="noopener">Ver mi amigo secreto</a>`;
+  $("dLinks").innerHTML = others.map(p => {
+    const msg = `🎁 ¡Hola ${p.name}! Este es tu amigo secreto${d.title ? " de " + d.title : ""}. Ábrelo cuando nadie te vea:\n${linkFor(p.code)}`;
+    return `<li><b>${esc(p.name)}</b>
+      <button type="button" data-copy="${p.id}">Copiar enlace</button>
+      <a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-wa="${p.id}">WhatsApp</a>
+      ${p.sent ? '<span class="ok">✓ Enviado</span>' : ""}</li>`;
+  }).join("");
+  show("detail");
+}
+$("dLinks").addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy],[data-wa]"); if (!b) return;
+  const pid = +(b.dataset.copy ?? b.dataset.wa);
+  if (b.dataset.copy != null) {
+    const p = all("SELECT code FROM participants WHERE id=?", [pid])[0];
+    try { await navigator.clipboard.writeText(linkFor(p.code)); b.textContent = "¡Copiado!"; } catch { b.textContent = "No se pudo copiar"; }
+  }
+  db.run("UPDATE participants SET sent=1 WHERE id=?", [pid]);
+  await persist();
+  setTimeout(() => openDetail(cur), b.dataset.copy != null ? 900 : 300);
+});
+$("delBtn").onclick = async () => {
+  if (!delArmed) { delArmed = true; $("delBtn").textContent = "Toca otra vez para eliminarlo"; return; }
+  db.run("DELETE FROM draws WHERE id=?", [cur]);
+  await persist(); renderHome(); show("home");
+};
+
+/* respaldo */
+$("expBtn").onclick = () => {
+  const blob = new Blob([db.export()], { type: "application/x-sqlite3" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `amigo-secreto-respaldo-${new Date().toLocaleDateString("sv")}.sqlite`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $("bakMsg").textContent = "Respaldo creado. Guárdalo en Archivos, Drive o envíatelo.";
+};
+$("impBtn").onclick = () => $("impFile").click();
+$("impFile").addEventListener("change", async () => {
+  const f = $("impFile").files[0]; if (!f) return;
+  try {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const test = await openDb(bytes);
+    test.exec("SELECT COUNT(*) FROM draws");
+    db = test; await persist(); renderHome();
+    $("bakMsg").textContent = "Respaldo restaurado.";
+  } catch { $("bakMsg").textContent = "Ese archivo no es un respaldo válido de Amigo secreto."; }
+  $("impFile").value = "";
+});
+
+/* ---------- inicio ---------- */
+const code = location.hash.slice(1);
+if (code.startsWith("s")) reveal(code);
+else startLock();
+addEventListener("hashchange", () => location.reload());
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
