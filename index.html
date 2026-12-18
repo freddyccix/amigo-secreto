@@ -232,7 +232,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <section id="rev" hidden>
   <img class="toplogo" id="toplogo" alt="" hidden>
   <h1 id="hi">¡Hola!</h1>
-  <p class="sub">Tu amigo secreto te espera dentro del regalo. Que nadie esté mirando tu pantalla 👀</p>
+  <p class="sub" id="sub">Tu amigo secreto te espera dentro del regalo. Que nadie esté mirando tu pantalla 👀</p>
   <div class="stage">
     <button class="gift idle" id="gift" type="button" aria-label="Abrir el regalo">
       <span class="box"><span class="rb"></span><img class="badge" id="badge" alt="" hidden></span>
@@ -257,9 +257,32 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   <div class="card"><h2 id="dlgT">¿Estás seguro?</h2><p id="dlgM"></p>
   <div class="btns"><button class="main" id="dlgYes" type="button" style="background:#c0182f">Sí, eliminar</button><button class="ghost" id="dlgNo" type="button">Cancelar</button></div></div>
 </div>
+<style>
+.dshow{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#b01d33,#5a0a17 70%);display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center}
+.dshow .chip{position:absolute;left:50%;top:44%;background:#fff;color:#6d0f1e;font-weight:800;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:translate(-50%,-50%);transition:transform 1s cubic-bezier(.5,0,.3,1),opacity .4s}
+.dshow .big{position:absolute;left:50%;top:44%;width:150px;height:140px;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.dshow .big.in{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.dshow .big .bx{position:absolute;bottom:0;left:8px;width:134px;height:100px;background:var(--gold);border-radius:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.12)}
+.dshow .big .ld{position:absolute;bottom:92px;left:0;width:150px;height:32px;background:#ffd76e;border-radius:8px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+.dshow .big .rb{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#c4142f}
+.dshow .big.shk{animation:shk .5s ease-in-out 2}
+.dshow .big.pop .ld{transform:translate(50px,-130px) rotate(35deg);opacity:0}
+.dshow .msg{position:absolute;left:0;right:0;top:66%;padding:0 20px}
+.dshow .msg h2{font-size:clamp(30px,8vw,44px);color:var(--gold);text-shadow:0 3px 0 #3c0710}
+.dshow .msg p{margin:8px 0 0;font-weight:700;opacity:.9}
+.dshow .stars{position:absolute;inset:0;pointer-events:none}
+.dshow .star{position:absolute;width:10px;height:10px;background:var(--gold);border-radius:2px;transform:rotate(45deg);animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2;transform:rotate(45deg) scale(.5)}}
+</style>
+<div class="dshow" id="drawShow" hidden aria-live="polite">
+  <div class="stars" id="stars"></div>
+  <div id="chips"></div>
+  <div class="big" id="big"><span class="bx"><span class="rb"></span></span><span class="ld"><span class="rb"></span></span></div>
+  <div class="msg"><h2 id="showT">Mezclando nombres…</h2><p id="showP"></p></div>
+</div>
 <section id="loading" style="text-align:center;padding-top:30vh;font-weight:800">Cargando…</section>
 </main>
 <canvas id="cf"></canvas>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

@@ -60,6 +60,7 @@ $("gift").addEventListener("click", () => {
     g.classList.remove("shake"); g.classList.add("open");
     $("nm").classList.add("show"); $("tap").hidden = true;
     $("info").hidden = false; $("hideBtn").hidden = false;
+    $("sub").textContent = "¡Shh! 🤫 Guárdalo en secreto hasta el día del intercambio y prepara un regalo que le saque una sonrisa.";
     confetti();
   }, 650);
 });
@@ -346,8 +347,39 @@ $("f").addEventListener("submit", async e => {
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
   await persist();
+  await drawShow(names);
   openDetail(id);
 });
+
+/* animación del sorteo */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function drawShow(names) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = $("drawShow"), chips = $("chips"), big = $("big");
+  let skip = false; box.onclick = () => skip = true;
+  $("stars").innerHTML = Array.from({ length: 18 }, () => `<i class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s"></i>`).join("");
+  chips.innerHTML = names.map(n => `<span class="chip">${esc(n)}</span>`).join("");
+  big.className = "big"; $("showT").textContent = "Mezclando nombres…"; $("showP").textContent = "";
+  box.hidden = false;
+  const els = [...chips.children], W = Math.min(innerWidth, 700), H = innerHeight;
+  const place = () => els.forEach(el => { const a = Math.random() * Math.PI * 2, r = .28 + Math.random() * .14; el.style.transform = `translate(calc(-50% + ${Math.cos(a) * W * r}px), calc(-50% + ${Math.sin(a) * H * r * .8}px)) rotate(${(Math.random() - .5) * 30}deg)`; });
+  els.forEach(el => { el.style.transition = "none"; el.style.opacity = 0; });
+  place(); chips.offsetWidth;
+  els.forEach((el, i) => { el.style.transition = ""; el.style.transitionDelay = i * 40 + "ms"; el.style.opacity = 1; });
+  for (let k = 0; k < 3 && !skip; k++) { await wait(k ? 700 : 500); place(); }
+  if (!skip) await wait(900);
+  big.classList.add("in");
+  $("showT").textContent = "Guardando cada secreto…";
+  els.forEach((el, i) => { el.style.transitionDelay = i * 60 + "ms"; el.style.transform = "translate(-50%,-50%) scale(.2)"; el.style.opacity = 0; });
+  if (!skip) await wait(900 + els.length * 60);
+  big.classList.add("shk");
+  if (!skip) await wait(1000);
+  big.classList.add("pop"); confetti();
+  $("showT").textContent = "¡Sorteo listo!";
+  $("showP").textContent = "Ahora envía a cada persona su enlace.";
+  await wait(skip ? 700 : 1700);
+  box.hidden = true; box.onclick = null;
+}
 
 /* detalle */
 let cur = 0;
