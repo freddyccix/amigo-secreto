@@ -230,9 +230,19 @@ async function loadLogos() {
   $("logoField").hidden = !LOGOS.length;
   $("logoSel").innerHTML = '<option value="">Sin logo</option>' + LOGOS.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
 }
-$("logoSel").addEventListener("change", () => {
-  const id = $("logoSel").value; logoData = id ? `logos/${id}.png` : "";
-  $("logoPrev").src = logoData; $("logoPrev").hidden = !id; $("logoPh").hidden = !!id;
+let uploaded = "";
+function showLogo() { const src = uploaded || ($("logoSel").value ? `logos/${$("logoSel").value}.png` : ""); logoData = src; $("logoPrev").src = src; $("logoPrev").hidden = !src; $("logoPh").hidden = !!src; }
+$("logoSel").addEventListener("change", showLogo);
+$("logo").addEventListener("change", () => {
+  const file = $("logo").files[0]; if (!file) { uploaded = ""; return showLogo(); }
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 192 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    uploaded = c.toDataURL("image/png"); URL.revokeObjectURL(img.src); showLogo();
+  };
+  img.src = URL.createObjectURL(file);
 });
 const readNames = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
 function fillMe() {
@@ -264,7 +274,7 @@ $("exList").addEventListener("click", e => { const b = e.target.closest("[data-r
 $("names").addEventListener("input", () => { fillMe(); fillEx(); });
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
 $("newBtn").onclick = () => {
-  $("f").reset(); logoData = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
+  $("f").reset(); logoData = ""; uploaded = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
   EXC = []; fillEx(); loadLogos(); show("edit");
 };
 function shuffle(a) {

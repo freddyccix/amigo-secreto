@@ -132,10 +132,14 @@ textarea{min-height:150px;resize:vertical}
   <form class="card" id="f">
     <label for="title">Nombre del sorteo o empresa</label>
     <input id="title" placeholder="Ej.: Navidad oficina 2026" maxlength="40">
-    <div class="field logoPick" id="logoField" hidden>
+    <div class="field logoPick">
       <img id="logoPrev" class="logo" alt="" hidden><span class="ph" id="logoPh">Logo</span>
-      <div style="flex:1 1 180px"><label for="logoSel" style="margin:0">Logo en el regalo</label><select id="logoSel"></select>
-      <p class="hint">Los participantes lo verán en su regalo.</p></div>
+      <div style="flex:1 1 180px"><label for="logo" style="margin:0">Logo (opcional)</label><input id="logo" type="file" accept="image/*">
+      <p class="hint">Se ve en tu lista de sorteos.</p></div>
+    </div>
+    <div class="field" id="logoField" hidden>
+      <label for="logoSel">Logo en el regalo de los participantes</label><select id="logoSel"></select>
+      <p class="hint">Solo aparecen los logos que ya están subidos al sitio.</p>
     </div>
     <div class="field"><label for="names">Participantes (uno por línea)</label>
     <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
