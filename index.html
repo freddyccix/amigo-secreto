@@ -135,7 +135,7 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver">Amigo secreto v1.4.3</p>
+  <p class="ver">Amigo secreto v1.4.4</p>
 </section>
 
 <!-- Nuevo sorteo -->
@@ -223,7 +223,7 @@ textarea{min-height:150px;resize:vertical}
 #rev{text-align:center;padding-top:14px}
 #rev h1{font-size:clamp(36px,9vw,52px)}
 #rev .sub{color:var(--mut);margin:10px auto 0;max-width:28em}
-.stage{position:relative;height:clamp(330px,52vh,420px);display:grid;place-items:center;margin:8px 0}
+.stage{position:relative;height:clamp(330px,52vh,420px);transition:height .9s cubic-bezier(.65,0,.35,1),margin .9s cubic-bezier(.65,0,.35,1);display:grid;place-items:center;margin:8px 0}
 .gift{position:relative;width:min(280px,72vw);height:auto;aspect-ratio:200/190;background:none;padding:0;border-radius:0;cursor:pointer;min-height:0;color:var(--ink)}
 .gift svg{width:100%;height:100%;overflow:visible}
 .gift .d{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;fill-opacity:0;animation:draw 1s cubic-bezier(.65,0,.35,1) forwards,fillin .5s .8s ease forwards}
@@ -244,7 +244,11 @@ textarea{min-height:150px;resize:vertical}
 .burst line{stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 .burst.go line{animation:ray 1.1s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes ray{0%{opacity:1;stroke-dashoffset:100}55%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:-100}}
-.toplogo{display:block;width:80px;height:80px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin:0 auto 12px}
+.toplogo{display:block;width:104px;height:104px;transition:transform .9s cubic-bezier(.2,.8,.2,1);object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin:0 auto 12px}
+#rev.done .stage{height:clamp(140px,20vh,180px);margin:18px 0 6px}
+#rev.done .gift{visibility:hidden;position:absolute}
+#rev.done .toplogo{transform:scale(1.12)}
+#rev.done .info{animation:fadein .6s .3s both}
 .tap{margin:0;color:var(--mut);font-size:15px}
 .name{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:8px;opacity:0;transform:translateY(16px);filter:blur(8px);transition:opacity .9s .55s,transform .9s .55s cubic-bezier(.2,.8,.2,1),filter .9s .55s}
 .name.show{opacity:1;transform:none;filter:none}
@@ -354,6 +358,6 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="app.js?v=1.4.3"></script>
+<script src="app.js?v=1.4.4"></script>
 </body>
 </html>
