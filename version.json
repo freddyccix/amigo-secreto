@@ -1,1 +1,1 @@
-{"version":"1.8.1","notes":"Excepciones más claras: \"A Ana no le puede salir Luis\". El funcionamiento no cambia."}
+{"version":"1.9.0","notes":"Las excepciones ahora se explican con un gráfico y en palabras, al crearlas y en el resumen del sorteo (toca \"excepciones\")."}

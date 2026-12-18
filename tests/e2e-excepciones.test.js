@@ -101,3 +101,65 @@ test("las excepciones se respetan al editar y volver a sortear", async () => {
   assert.deepEqual(await results(page), { Ana: "Montse", Montse: "Luis", Luis: "Ana" });
   await close();
 });
+
+/* ---------- explicación visual ---------- */
+const say = page => page.$eval("#exPrev .say", e => e.textContent.trim());
+const rowsOf = (page, sel) => page.$$eval(`${sel} .ln`, ls => ls.map(l => ({ ok: l.classList.contains("ok"), txt: [...l.querySelectorAll(".pp")].map(p => p.textContent).join(">") })));
+
+test("al elegir una excepción se explica en palabras y con el gráfico, y cambia con la casilla", async () => {
+  const { page, errors, close } = await env.open();
+  await page.click("#newBtn");
+  await page.waitForSelector("#edit:not([hidden])");
+  await page.type("#names", "Ana\nLuis\nMontse");
+  await page.waitForSelector("#exField:not([hidden])");
+  await page.select("#exA", "Ana"); await page.select("#exB", "Luis");
+  assert.ok(await page.$eval("#exBoth", c => c.checked), "por defecto en ambos sentidos");
+  assert.equal(await say(page), "A Ana no le puede salir Luis, y a Luis tampoco le puede salir Ana.");
+  assert.deepEqual(await rowsOf(page, "#exPrev"), [{ ok: false, txt: "Ana>Luis" }, { ok: false, txt: "Luis>Ana" }]);
+  await page.click("#exBoth");
+  assert.equal(await say(page), "A Ana no le puede salir Luis. A Luis sí le puede salir Ana.");
+  assert.deepEqual(await rowsOf(page, "#exPrev"), [{ ok: false, txt: "Ana>Luis" }, { ok: true, txt: "Luis>Ana" }]);
+  await page.select("#exA", "Montse");
+  assert.equal(await say(page), "A Montse no le puede salir Luis. A Luis sí le puede salir Montse.", "se actualiza al cambiar la persona");
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test("en el resumen, tocar 'excepciones' abre la explicación de cada una y se puede cerrar", async () => {
+  const { page, errors, close } = await env.open();
+  await drawWith(page, ["Ana", "Luis", "Montse", "Pedro"], [["Ana", "Luis", false], ["Montse", "Pedro", true]]);
+  assert.match(await page.$eval("#exInfoBtn", b => b.textContent), /2 excepciones/);
+  await page.click("#exInfoBtn");
+  await page.waitForSelector("#exDlg:not([hidden])");
+  assert.equal(await page.$eval("#exDlgT", e => e.textContent), "Las 2 excepciones de este sorteo");
+  const says = await page.$$eval("#exDlgList .say", ss => ss.map(s => s.textContent.trim()));
+  assert.deepEqual(says, [
+    "A Ana no le puede salir Luis. A Luis sí le puede salir Ana.",
+    "A Montse no le puede salir Pedro, y a Pedro tampoco le puede salir Montse.",
+  ]);
+  assert.deepEqual(await rowsOf(page, "#exDlgList .exViz:first-child"), [{ ok: false, txt: "Ana>Luis" }, { ok: true, txt: "Luis>Ana" }]);
+  await page.click("#exDlgOk");
+  await until(page, () => document.getElementById("exDlg").hidden);
+  await page.click("#exInfoBtn");
+  await page.waitForSelector("#exDlg:not([hidden])");
+  await page.keyboard.press("Escape");
+  await until(page, () => document.getElementById("exDlg").hidden);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test("sin excepciones no aparece el botón de explicación, y el participante nunca lo ve", async () => {
+  const { page, close } = await env.open();
+  await drawWith(page, ["Ana", "Luis", "Montse", "Pedro"], [["Ana", "Luis", true]]);   /* con 3 personas, Ana⇄Luis no tiene solución */
+  const h = await page.$eval("[data-wa]", a => decodeURIComponent(a.href).match(/#(s[^\s]+)/)[1]);
+  await page.click("#editBtn"); await page.waitForSelector("#edit:not([hidden])");
+  await page.click("#exList [data-rm]");
+  await page.click("#saveBtn"); await page.waitForSelector("#detail:not([hidden])", { timeout: 15000 });
+  assert.equal(await page.$("#exInfoBtn"), null);
+  await close();
+  const o = await env.page(env.base + "#" + h);
+  await o.page.waitForSelector("#rev:not([hidden])");
+  const body = await o.page.$eval("body", b => b.innerText);
+  assert.ok(!/excepci|no le puede salir/i.test(body));
+  await o.close();
+});

@@ -91,7 +91,7 @@ textarea{min-height:150px;resize:vertical}
     <button class="main" id="wipeYes" type="button" >Borrar todo</button>
     <button class="ghost" id="wipeNo" type="button">Cancelar</button>
   </div>
-  <p class="ver" data-ver>Amigo secreto v1.8.1</p>
+  <p class="ver" data-ver>Amigo secreto v1.9.0</p>
 </section>
 
 <!-- Inicio -->
@@ -136,14 +136,27 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este dispositivo. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver" data-ver>Amigo secreto v1.8.1</p>
+  <p class="ver" data-ver>Amigo secreto v1.9.0</p>
 </section>
 
 <!-- Nuevo sorteo -->
 <style>
 .exRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .exRow span{font-size:14px;color:var(--mut)}
-@media(max-width:420px){.exRow{grid-template-columns:1fr}.exRow span{text-align:center}}
+@media(max-width:420px){.exRow{grid-template-columns:auto minmax(0,1fr);row-gap:10px}.exRow span{text-align:right;white-space:nowrap}}
+.exViz{margin:12px 0 4px;padding:12px 10px;border:1.5px dashed var(--line);border-radius:16px;background:var(--card);display:grid;gap:8px}
+.exViz .cap{margin:0;font-size:12px;color:var(--mut);text-align:center}
+.exViz .ln{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.exViz .pp{border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:500;font-size:15px;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--paper)}
+.exViz svg.ar{width:78px;height:30px;flex:none}
+.exViz .no svg.ar{color:var(--red)} .exViz .ok svg.ar{color:var(--pine)}
+.exViz .no .pp:last-child{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.exViz .say{margin:2px 0 0;font-size:14px;text-align:center;line-height:1.45}
+.exList2{display:grid;gap:10px;margin:12px 0 16px;text-align:left}
+.exList2 .exViz{margin:0;border-style:solid}
+.meta button{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:inherit;border-radius:999px;min-height:0;padding:4px 12px;font-size:14px;font-weight:400}
+.meta button .q{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:12px;line-height:1;font-weight:600;padding-top:1px;box-sizing:border-box}
+.dlg .card.scroll{max-height:86vh;overflow:auto}
 .chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{display:flex;align-items:center;gap:4px;background:var(--redsoft);color:var(--ink);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}
 .chips button{background:transparent;color:var(--red);min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
@@ -189,6 +202,7 @@ textarea{min-height:150px;resize:vertical}
       <p class="hint" style="margin:0 0 8px">Elige a quién no le puede salir quién. Puedes agregar varias.</p>
       <div class="exRow"><span>A</span><select id="exA" aria-label="A esta persona"></select><span>no le puede salir</span><select id="exB" aria-label="no le puede salir"></select></div>
       <label class="chk"><input type="checkbox" id="exBoth" checked> <span id="exBothTxt">En ambos sentidos</span></label>
+      <div class="exViz" id="exPrev" hidden aria-live="polite"></div>
       <button type="button" class="gold" id="exAdd">+ Agregar excepción</button>
       <p class="err" id="exErr" hidden></p>
       <ul class="chips" id="exList"></ul>
@@ -314,6 +328,12 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 .dlg p{margin:10px 0 18px}
 .dlg .btns{display:grid;gap:8px}
 </style>
+<div class="dlg" id="exDlg" hidden role="dialog" aria-modal="true" aria-labelledby="exDlgT">
+  <div class="card scroll"><h2 id="exDlgT">Excepciones</h2>
+  <p class="hint" style="margin:6px 0 0">La flecha va de quien regala a quien le sale. Esto solo lo ves tú: los participantes no ven las excepciones.</p>
+  <div class="exList2" id="exDlgList"></div>
+  <div class="btns"><button class="main" id="exDlgOk" type="button">Entendido</button></div></div>
+</div>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="card"><h2 id="dlgT">¿Estás seguro?</h2><p id="dlgM"></p>
   <div class="btns"><button class="main" id="dlgYes" type="button">Sí, eliminar</button><button class="ghost" id="dlgNo" type="button">Cancelar</button></div></div>
@@ -383,7 +403,7 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="core.js?v=1.8.1"></script>
-<script src="app.js?v=1.8.1"></script>
+<script src="core.js?v=1.9.0"></script>
+<script src="app.js?v=1.9.0"></script>
 </body>
 </html>

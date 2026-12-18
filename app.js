@@ -1,4 +1,4 @@
-/* Amigo secreto v1.8.1 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.9.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -384,8 +384,25 @@ function fillEx() {
   drawEx();
 }
 const exText = x => x.both ? `${esc(x.a)} y ${esc(x.b)} no se tocan entre sí` : `A ${esc(x.a)} no le sale ${esc(x.b)}`;
-function bothLabel() { const a = $("exA").value, b = $("exB").value; $("exBothTxt").textContent = a && b && a !== b ? `Tampoco a ${b} le puede salir ${a}` : "En ambos sentidos"; }
-$("exA").addEventListener("change", bothLabel); $("exB").addEventListener("change", bothLabel);
+/* Gráfico de una excepción: arriba lo que no puede salir; abajo el sentido contrario (permitido o no). */
+const ARROW = ok => `<svg class="ar" viewBox="0 0 78 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 15h66M63 9l7 6-7 6" ${ok ? "" : 'stroke-dasharray="4 4"'}/><circle cx="37" cy="15" r="10" fill="var(--card)"/>
+  ${ok ? '<path d="M32.5 15.2l3 3 6-6.4"/>' : '<path d="M33 11l8 8M41 11l-8 8"/>'}</svg>`;
+function exViz(x, caption = true) {
+  const a = esc(x.a), b = esc(x.b);
+  const ln = (g, r, ok) => `<div class="ln ${ok ? "ok" : "no"}" title="${ok ? "Sí puede salir" : "No puede salir"}"><span class="pp">${g}</span>${ARROW(ok)}<span class="pp">${r}</span></div>`;
+  const say = x.both
+    ? `A <b>${a}</b> no le puede salir <b>${b}</b>, y a <b>${b}</b> tampoco le puede salir <b>${a}</b>.`
+    : `A <b>${a}</b> no le puede salir <b>${b}</b>. A <b>${b}</b> sí le puede salir <b>${a}</b>.`;
+  return (caption ? `<p class="cap">La flecha va de quien regala a quien le sale</p>` : "") + ln(a, b, false) + ln(b, a, !x.both) + `<p class="say">${say}</p>`;
+}
+function bothLabel() {
+  const a = $("exA").value, b = $("exB").value, ok = a && b && a !== b;
+  $("exBothTxt").textContent = ok ? `Tampoco a ${b} le puede salir ${a}` : "En ambos sentidos";
+  $("exPrev").hidden = !ok;
+  if (ok) $("exPrev").innerHTML = exViz({ a, b, both: $("exBoth").checked });
+}
+$("exA").addEventListener("change", bothLabel); $("exB").addEventListener("change", bothLabel); $("exBoth").addEventListener("change", bothLabel);
 function drawEx() {
   bothLabel();
   $("exList").innerHTML = EXC.map((x, i) => `<li>${exText(x)}<button type="button" data-rm="${i}" aria-label="Quitar excepción">×</button></li>`).join("");
@@ -535,7 +552,8 @@ function openDetail(id) {
   const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
   const nEx = all("SELECT (SELECT COUNT(*) FROM couples WHERE draw_id=?)+(SELECT COUNT(*) FROM exceptions WHERE draw_id=?) n", [id, id])[0].n;
   $("dHead").innerHTML = `${d.logo ? `<img class="logo" src="${esc(d.logo)}" alt="">` : ""}<div><h2>${esc(d.title || "Sorteo sin nombre")}</h2>
-    <div class="meta">${[d.budget && IC.money + esc(d.budget), d.date && IC.cal + esc(d.date), `${IC.users}${ps.length}`, nEx && `${IC.ban}${nEx} excepci${nEx > 1 ? "ones" : "ón"}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
+    <div class="meta">${[d.budget && IC.money + esc(d.budget), d.date && IC.cal + esc(d.date), `${IC.users}${ps.length}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}${nEx ? `<button type="button" id="exInfoBtn" aria-haspopup="dialog">${IC.ban}${nEx} excepci${nEx > 1 ? "ones" : "ón"} <span class="q" aria-hidden="true">?</span></button>` : ""}</div></div>`;
+  if (nEx) $("exInfoBtn").onclick = () => showExceptions(id);
   const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
   $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
   $("dCount").textContent = `${sent} de ${others.length} enlaces enviados`;
@@ -590,6 +608,18 @@ $("redoBtn").onclick = async () => {
   openDetail(id);
 };
 
+function showExceptions(id) {
+  const list = all("SELECT a,b,both FROM exceptions WHERE draw_id=?", [id]).map(x => ({ a: x.a, b: x.b, both: !!x.both }))
+    .concat(all("SELECT a,b FROM couples WHERE draw_id=?", [id]).map(x => ({ a: x.a, b: x.b, both: true })));
+  $("exDlgT").textContent = list.length === 1 ? "Excepción de este sorteo" : `Las ${list.length} excepciones de este sorteo`;
+  $("exDlgList").innerHTML = list.map(x => `<div class="exViz">${exViz(x, false)}</div>`).join("");
+  $("exDlg").hidden = false; $("exDlgOk").focus();
+}
+const closeExDlg = () => { $("exDlg").hidden = true; $("exInfoBtn")?.focus(); };
+$("exDlgOk").onclick = closeExDlg;
+$("exDlg").addEventListener("click", e => { if (e.target === $("exDlg")) closeExDlg(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("exDlg").hidden) closeExDlg(); });
+
 function ask(msg, yes = "Sí, eliminar") {
   return new Promise(ok => {
     $("dlgM").textContent = msg; $("dlgYes").textContent = yes; $("dlg").hidden = false; $("dlgNo").focus();
@@ -628,7 +658,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.8.1";
+const APP_VERSION = "1.9.0";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
