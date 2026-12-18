@@ -108,7 +108,8 @@ let SQL, db;
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS draws(id INTEGER PRIMARY KEY, title TEXT, budget TEXT, date TEXT, me TEXT, logo TEXT, created_at TEXT DEFAULT (datetime('now','localtime')));
 CREATE TABLE IF NOT EXISTS participants(id INTEGER PRIMARY KEY, draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, name TEXT, code TEXT, sent INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS couples(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT);`;
+CREATE TABLE IF NOT EXISTS couples(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT);
+CREATE TABLE IF NOT EXISTS exceptions(draw_id INTEGER REFERENCES draws(id) ON DELETE CASCADE, a TEXT, b TEXT, both INTEGER DEFAULT 1);`;
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 async function openDb(bytes) {
   if (!SQL) { await loadScript("lib/sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => "lib/" + f }); }
@@ -238,11 +239,33 @@ function fillMe() {
   const cur = $("me").value;
   $("me").innerHTML = '<option value="">Elige tu nombre</option>' + readNames().map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
 }
-$("names").addEventListener("input", fillMe);
+let EXC = [];
+function fillEx() {
+  const names = readNames(), opts = names.map(n => `<option>${esc(n)}</option>`).join("");
+  const a = $("exA").value, b = $("exB").value;
+  $("exA").innerHTML = opts; $("exB").innerHTML = opts;
+  if (names.includes(a)) $("exA").value = a;
+  if (names.includes(b)) $("exB").value = b; else if (names.length > 1) $("exB").value = names[1];
+  $("exField").hidden = names.length < 2;
+  EXC = EXC.filter(x => names.includes(x.a) && names.includes(x.b));
+  drawEx();
+}
+function drawEx() {
+  $("exList").innerHTML = EXC.map((x, i) => `<li>${esc(x.a)} ${x.both ? "⇄" : "→"} ${esc(x.b)}<button type="button" data-rm="${i}" aria-label="Quitar excepción">×</button></li>`).join("");
+}
+$("exAdd").onclick = () => {
+  const a = $("exA").value, b = $("exB").value, both = $("exBoth").checked, e = $("exErr");
+  e.hidden = true;
+  if (!a || !b || a === b) { e.textContent = "Elige dos personas distintas."; e.hidden = false; return; }
+  if (EXC.some(x => (x.a === a && x.b === b) || (x.both && x.a === b && x.b === a))) { e.textContent = "Esa excepción ya está agregada."; e.hidden = false; return; }
+  EXC.push({ a, b, both }); drawEx();
+};
+$("exList").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (b) { EXC.splice(+b.dataset.rm, 1); drawEx(); } });
+$("names").addEventListener("input", () => { fillMe(); fillEx(); });
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
 $("newBtn").onclick = () => {
   $("f").reset(); logoData = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
-  loadLogos(); show("edit");
+  EXC = []; fillEx(); loadLogos(); show("edit");
 };
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
@@ -275,22 +298,21 @@ $("f").addEventListener("submit", async e => {
   const dup = names.find(n => { const k = n.toLowerCase(); if (seen.has(k)) return true; seen.add(k); });
   if (names.length < 3) return fail("Necesitas al menos 3 participantes.");
   if (dup) return fail(`“${dup}” está repetido. Agrega una inicial para diferenciarlos.`);
-  const lower = new Map(names.map(n => [n.toLowerCase(), n])), banned = new Set(), pairs = [];
-  for (const line of $("couples").value.split("\n").map(s => s.trim()).filter(Boolean)) {
-    const [a, b] = line.split("+").map(s => lower.get((s || "").trim().toLowerCase()));
-    if (!a || !b) return fail(`No reconozco la pareja “${line}”. Escribe los dos nombres igual que en la lista, con “+” entre ellos.`);
-    banned.add(a + SEP + b); banned.add(b + SEP + a); pairs.push([a, b]);
+  const banned = new Set(), have = new Set(names);
+  for (const x of EXC) {
+    if (!have.has(x.a) || !have.has(x.b)) continue;
+    banned.add(x.a + SEP + x.b); if (x.both) banned.add(x.b + SEP + x.a);
   }
   const me = $("iam").checked ? $("me").value : "";
   if ($("iam").checked && !me) return fail("Elige cuál de los participantes eres tú.");
   const res = assign(names, banned);
-  if (!res) return fail("Con esas parejas no hay forma de sortear. Agrega participantes o quita alguna restricción.");
+  if (!res) return fail("Con esas excepciones no hay forma de sortear. Agrega participantes o quita alguna excepción.");
   const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
   db.run("BEGIN");
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
   names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value])]));
-  pairs.forEach(([a, b]) => db.run("INSERT INTO couples(draw_id,a,b) VALUES(?,?,?)", [id, a, b]));
+  EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
   await persist();
   openDetail(id);
@@ -302,9 +324,9 @@ function openDetail(id) {
   cur = id; delArmed = false; $("delBtn").textContent = "Eliminar sorteo";
   const d = all("SELECT * FROM draws WHERE id=?", [id])[0];
   const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
-  const cps = all("SELECT a,b FROM couples WHERE draw_id=?", [id]);
+  const nEx = all("SELECT (SELECT COUNT(*) FROM couples WHERE draw_id=?)+(SELECT COUNT(*) FROM exceptions WHERE draw_id=?) n", [id, id])[0].n;
   $("dHead").innerHTML = `${d.logo ? `<img class="logo" src="${esc(d.logo)}" alt="">` : ""}<div><h2>${esc(d.title || "Sorteo sin nombre")}</h2>
-    <div class="meta">${[d.budget && "💰 " + esc(d.budget), d.date && "📅 " + esc(d.date), `👥 ${ps.length}`, cps.length && `💑 ${cps.length} pareja${cps.length > 1 ? "s" : ""}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
+    <div class="meta">${[d.budget && "💰 " + esc(d.budget), d.date && "📅 " + esc(d.date), `👥 ${ps.length}`, nEx && `🚫 ${nEx} excepci${nEx > 1 ? "ones" : "ón"}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
   const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
   $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
   $("dCount").textContent = `${sent} de ${others.length} enlaces enviados`;

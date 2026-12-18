@@ -118,6 +118,12 @@ textarea{min-height:150px;resize:vertical}
 
 <!-- Nuevo sorteo -->
 <style>
+.exRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.exRow span{font-weight:700;font-size:14px;color:var(--mut)}
+@media(max-width:420px){.exRow{grid-template-columns:1fr}.exRow span{text-align:center}}
+.chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.chips li{display:flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:4px 4px 4px 14px;font-weight:700;font-size:15px}
+.chips button{background:transparent;color:inherit;min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
 .logoPick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logoPick .ph{width:56px;height:56px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
 </style>
@@ -133,9 +139,15 @@ textarea{min-height:150px;resize:vertical}
     </div>
     <div class="field"><label for="names">Participantes (uno por línea)</label>
     <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
-    <div class="field"><label for="couples">Parejas que no deben tocarse <span style="font-weight:400">(opcional)</span></label>
-    <textarea id="couples" style="min-height:80px" placeholder="Ana + Luis"></textarea>
-    <p class="hint">Una pareja por línea, con “+” entre los dos nombres.</p></div>
+    <div class="field exBox" id="exField" hidden>
+      <label for="exA">Excepciones <span style="font-weight:400">(opcional)</span></label>
+      <p class="hint" style="margin:0 0 8px">Elige quién no debe tocarle a quién. Puedes agregar varias.</p>
+      <div class="exRow"><select id="exA" aria-label="Persona"></select><span>no le toca a</span><select id="exB" aria-label="No le toca a"></select></div>
+      <label class="chk"><input type="checkbox" id="exBoth" checked> En ambos sentidos</label>
+      <button type="button" class="gold" id="exAdd">+ Agregar excepción</button>
+      <p class="err" id="exErr" hidden></p>
+      <ul class="chips" id="exList"></ul>
+    </div>
     <div class="field">
       <label class="chk"><input type="checkbox" id="iam"> Yo también participo</label>
       <div id="meBox" hidden><label for="me">¿Cuál eres tú?</label><select id="me"></select></div>
