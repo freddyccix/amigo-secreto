@@ -5,50 +5,52 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amigo secreto</title>
 <meta name="description" content="Sorteo de amigo secreto con enlaces privados para cada participante.">
-<meta name="theme-color" content="#8e1527">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1917" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Amigo secreto">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#8e1527;--deep:#6d0f1e;--gold:#f6c445;--panel:light-dark(#fff,#1f0f12);--pink:light-dark(#2a1215,#f4e9ea);--mut:light-dark(#6b5559,#b9a5a8);--line:light-dark(#ecdfe1,#3c2428);--soft:light-dark(#fff4d6,#3a2a00)}
+:root{color-scheme:light dark;--paper:light-dark(#F4EFE6,#1C1917);--card:light-dark(#FFFCF7,#26211D);--ink:light-dark(#1F1B17,#F1ECE3);--mut:light-dark(#6E655B,#A99F93);--line:light-dark(#E4DBCE,#3A332D);--red:light-dark(#C41E3A,#E2475F);--redsoft:light-dark(#F7E3E0,#3A1E22);--pine:light-dark(#2E5E4E,#7FBFA6);--gold:#D9A441;--soft:light-dark(#EFE7DA,#2F2924);--serif:Fraunces,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:#fff;font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
-h1,h2{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--serif);font-weight:500;line-height:1.08;margin:0;letter-spacing:-.01em}
 button,input,textarea,select{font:inherit;font-size:16px}
-button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:800}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:46px;padding:10px 20px;font-weight:500}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.snow{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.35) 1.5px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.2) 1px,transparent 1.5px);background-size:90px 90px,55px 55px;animation:fall 14s linear infinite;z-index:0}
-@keyframes fall{to{background-position:0 900px,30px 550px}}
-main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 16px 60px}
-.card{background:var(--panel);color:var(--pink);border-radius:22px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
-.hero{text-align:center;padding:8px 0 20px}.hero h1{font-size:clamp(34px,9vw,50px)}.hero p{margin:8px auto 0;max-width:34em;opacity:.9}
-label{display:block;font-weight:800;margin:0 0 6px}
-textarea,input:not([type=checkbox]),select{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);color:inherit}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:28px 18px 64px}
+.card{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 1px 2px rgba(60,40,20,.04),0 12px 32px -18px rgba(60,40,20,.18)}
+.hero{text-align:center;padding:4px 0 22px}.hero h1{font-size:clamp(36px,9vw,52px)}.hero p{margin:10px auto 0;max-width:30em;color:var(--mut)}
+.art{display:block;margin:0 auto 14px;width:120px;height:auto}
+label{display:block;font-weight:500;margin:0 0 6px}
+textarea,input:not([type=checkbox]),select{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper);color:inherit;transition:border-color .2s}
+textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 textarea{min-height:150px;resize:vertical}
 .hint{color:var(--mut);font-size:14px;margin:6px 0 0}
-.err{color:#c0182f;font-weight:800;margin:10px 0 0}
-.main{background:var(--bg);color:#fff;width:100%;font-size:18px}
-.gold{background:var(--gold);color:#3a2300}
-.ghost{background:transparent;color:inherit;text-decoration:underline;font-weight:700;padding:8px 4px}
-.danger{background:transparent;color:#c0182f;font-weight:800;padding:8px 4px}
-.field{margin-top:16px}
+.err{color:var(--red);font-weight:500;margin:10px 0 0}
+.main{background:var(--red);color:#FFF8F2;width:100%;font-size:17px;transition:transform .15s,filter .15s}
+.main:active{transform:scale(.98)}
+.gold{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.ghost{background:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:8px 4px}
+.danger{background:transparent;color:var(--red);font-weight:500;padding:8px 4px}
+.field{margin-top:18px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:800}
-.chk input{width:22px;height:22px;accent-color:#8e1527}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
-.top h1{font-size:30px}
-.back{background:rgba(255,255,255,.15);color:#fff}
-.logo{width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff;flex:none}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.top h1{font-size:clamp(30px,7vw,40px)}
+.back{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ic{width:16px;height:16px;flex:none;color:var(--red)}
+.logo{width:52px;height:52px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
 </style>
 </head>
 <body>
-<div class="snow"></div>
 <main>
 
 <!-- Bloqueo -->
@@ -58,7 +60,7 @@ textarea{min-height:150px;resize:vertical}
 .opts{display:grid;gap:10px}
 </style>
 <section id="lock" hidden>
-  <div class="hero"><h1>🎁 Amigo secreto</h1><p id="lockMsg">Tus sorteos se guardan solo en este teléfono.</p></div>
+  <div class="hero"><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><h1>Amigo secreto</h1><p id="lockMsg">Tus sorteos se guardan solo en este teléfono.</p></div>
   <div class="card" id="lockSetup" hidden>
     <h2 style="font-size:26px">Protege tus sorteos</h2>
     <p class="hint">Elige cómo abrir la app. Así nadie más que tome tu teléfono ve tus sorteos.</p>
@@ -85,7 +87,7 @@ textarea{min-height:150px;resize:vertical}
   <div class="card" id="wipeBox" hidden>
     <h2 style="font-size:24px">Empezar de cero</h2>
     <p>Esto borra todos los sorteos guardados en este teléfono. Los enlaces que ya enviaste siguen funcionando.</p>
-    <button class="main" id="wipeYes" type="button" style="background:#c0182f">Borrar todo</button>
+    <button class="main" id="wipeYes" type="button" >Borrar todo</button>
     <button class="ghost" id="wipeNo" type="button">Cancelar</button>
   </div>
 </section>
@@ -93,41 +95,46 @@ textarea{min-height:150px;resize:vertical}
 <!-- Inicio -->
 <style>
 .list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-.item{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--panel);color:var(--pink);border-radius:18px;padding:14px;min-height:72px}
-.item .ph{width:56px;height:56px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:28px;flex:none}
-.item b{display:block;font-size:18px}.item small{color:var(--mut);font-weight:700}
-.empty{text-align:center;padding:28px 20px}
-.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;justify-content:center}
-.bar button{background:rgba(255,255,255,.15);color:#fff}
-.newbtn{margin-bottom:16px}
+.item{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-height:76px;transition:border-color .2s,transform .15s}
+.item:hover{border-color:var(--ink)}.item:active{transform:scale(.99)}
+.item .ph{width:52px;height:52px;border-radius:14px;background:var(--redsoft);color:var(--red);display:grid;place-items:center;flex:none}
+.item .ph svg{width:28px;height:28px}
+.item b{display:block;font-family:var(--serif);font-weight:500;font-size:19px}.item small{color:var(--mut)}
+.empty{text-align:center;padding:30px 22px}.empty .art{width:96px;color:var(--ink)}
+.empty b{font-family:var(--serif);font-weight:500;font-size:21px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px;justify-content:center}
+.bar button{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:42px;padding:8px 16px;font-size:15px}
+.newbtn{margin-bottom:18px}
+.foot{color:var(--mut);text-align:center;font-size:14px;margin:14px 0 0}
+.ver{color:var(--mut);opacity:.7;text-align:center;font-size:12px;margin:8px 0 0}
 </style>
 <section id="home" hidden>
-  <div class="top"><h1>🎁 Mis sorteos</h1></div>
-  <button class="gold main newbtn" id="newBtn" type="button" style="background:var(--gold);color:#3a2300">+ Nuevo sorteo</button>
+  <div class="top"><h1>Mis sorteos</h1></div>
+  <button class="main newbtn" id="newBtn" type="button">Nuevo sorteo</button>
   <ul class="list" id="draws"></ul>
-  <div class="card empty" id="empty" hidden><b>Aún no tienes sorteos.</b><p class="hint">Crea el primero y envía a cada persona su enlace por WhatsApp.</p></div>
+  <div class="card empty" id="empty" hidden><svg class="art" viewBox="0 0 120 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="46" width="80" height="56" rx="6" fill="var(--red)"/><rect x="14" y="32" width="92" height="18" rx="5" fill="var(--red)"/><path d="M54 32v70M66 32v70" /><rect x="54" y="32" width="12" height="70" fill="var(--paper)"/><path d="M60 31c-6-14-24-18-26-8s16 9 26 8zM60 31c6-14 24-18 26-8s-16 9-26 8z" fill="var(--paper)"/><path d="M98 12l3 6M106 20l-6 2M92 6l-1 5"/><path d="M16 16l4 3M10 26l5-1"/></g></svg><b>Aún no tienes sorteos.</b><p class="hint">Crea el primero y envía a cada persona su enlace por WhatsApp.</p></div>
   <div class="bar">
     <button type="button" id="expBtn">Guardar respaldo</button>
     <button type="button" id="impBtn">Restaurar respaldo</button>
     <button type="button" id="lockBtn">Bloqueo de la app</button>
-    <button type="button" id="allBtn" style="background:transparent;text-decoration:underline">Eliminar todos los sorteos</button>
+    <button type="button" id="allBtn" style="border:0;text-decoration:underline;text-underline-offset:3px;color:var(--red)">Eliminar todos los sorteos</button>
     <input type="file" id="impFile" accept=".sqlite,.db,application/octet-stream,application/x-sqlite3" hidden>
   </div>
-  <p class="hint" id="bakMsg" style="color:#fff;text-align:center"></p>
-  <p class="hint" style="color:rgba(255,255,255,.75);text-align:center">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="hint" style="color:rgba(255,255,255,.55);text-align:center;font-size:13px">Amigo secreto v1.0.0</p>
+  <p class="foot" id="bakMsg"></p>
+  <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
+  <p class="ver">Amigo secreto v1.1.0</p>
 </section>
 
 <!-- Nuevo sorteo -->
 <style>
 .exRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
-.exRow span{font-weight:700;font-size:14px;color:var(--mut)}
+.exRow span{font-size:14px;color:var(--mut)}
 @media(max-width:420px){.exRow{grid-template-columns:1fr}.exRow span{text-align:center}}
 .chips{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
-.chips li{display:flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:4px 4px 4px 14px;font-weight:700;font-size:15px}
-.chips button{background:transparent;color:inherit;min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
+.chips li{display:flex;align-items:center;gap:4px;background:var(--redsoft);color:var(--ink);border-radius:999px;padding:4px 4px 4px 14px;font-size:15px}
+.chips button{background:transparent;color:var(--red);min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
 .logoPick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.logoPick .ph{width:56px;height:56px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
+.logoPick .ph{width:52px;height:52px;border-radius:14px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
 </style>
 <section id="edit" hidden>
   <div class="top"><h1>Nuevo sorteo</h1><button class="back" type="button" data-go="home">Volver</button></div>
@@ -146,7 +153,7 @@ textarea{min-height:150px;resize:vertical}
     <div class="field"><label for="names">Participantes (uno por línea)</label>
     <textarea id="names" placeholder="Ana&#10;Luis&#10;Montse&#10;Pedro"></textarea></div>
     <div class="field exBox" id="exField" hidden>
-      <label for="exA">Excepciones <span style="font-weight:400">(opcional)</span></label>
+      <label for="exA">Excepciones <span style="color:var(--mut);font-weight:400">(opcional)</span></label>
       <p class="hint" style="margin:0 0 8px">Elige quién no debe tocarle a quién. Puedes agregar varias.</p>
       <div class="exRow"><select id="exA" aria-label="Persona"></select><span>no le toca a</span><select id="exB" aria-label="No le toca a"></select></div>
       <label class="chk"><input type="checkbox" id="exBoth" checked> En ambos sentidos</label>
@@ -163,26 +170,27 @@ textarea{min-height:150px;resize:vertical}
       <div><label for="date">Fecha del intercambio</label><input id="date" placeholder="Ej.: 24 de diciembre" maxlength="30"></div>
     </div>
     <p class="err" id="err" hidden></p>
-    <button class="main" type="submit" style="margin-top:18px">Sortear</button>
+    <button class="main" type="submit" style="margin-top:22px">Sortear</button>
   </form>
 </section>
 
 <!-- Detalle -->
 <style>
 .head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-.head h2{font-size:28px;color:var(--pink)}
-.meta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
-.meta span{background:var(--soft);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
-.prog{height:10px;background:var(--line);border-radius:99px;margin-top:14px;overflow:hidden}.prog i{display:block;height:100%;background:#25d366;border-radius:99px}
-.mine{background:var(--soft);border-radius:14px;padding:14px;margin-top:14px}
-.mine a{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:8px 16px;border-radius:12px;background:var(--bg);color:#fff;font-weight:800;text-decoration:none}
-.links{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
-.links li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:2px solid var(--line);border-radius:14px;padding:10px 12px}
-.links b{flex:1 1 140px;font-size:17px}
-.links .ok{color:#1a9e4b;font-size:13px;font-weight:800;flex-basis:100%;margin-top:-4px}
-.links button,.links a{background:var(--gold);color:#3a2300;font-size:15px;padding:8px 14px;min-height:40px;border-radius:10px}
-.links a{text-decoration:none;font-weight:800;display:inline-flex;align-items:center;background:#25d366;color:#05310f}
-.acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:16px}
+.head h2{font-size:clamp(26px,6vw,32px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.meta span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:14px}
+.prog{height:6px;background:var(--soft);border-radius:99px;margin-top:18px;overflow:hidden}.prog i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .6s}
+.mine{background:var(--redsoft);border-radius:16px;padding:16px;margin-top:16px}
+.mine b{font-family:var(--serif);font-weight:500;font-size:18px}
+.mine a{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:8px 18px;border-radius:999px;background:var(--red);color:#FFF8F2;font-weight:500;text-decoration:none}
+.links{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.links li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--line);border-radius:16px;padding:10px 12px 10px 16px;background:var(--paper)}
+.links b{flex:1 1 130px;font-size:17px;font-weight:500}
+.links .ok{color:var(--pine);font-size:13px;flex-basis:100%;margin-top:-2px}
+.links button,.links a{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:14px;padding:6px 14px;min-height:40px;border-radius:999px}
+.links a{text-decoration:none;display:inline-flex;align-items:center;background:var(--pine);border-color:var(--pine);color:#F4EFE6}
+.acts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:18px}
 </style>
 <section id="detail" hidden>
   <div class="top"><span></span><button class="back" type="button" data-go="home">Mis sorteos</button></div>
@@ -198,42 +206,41 @@ textarea{min-height:150px;resize:vertical}
 
 <!-- Participante -->
 <style>
-#rev{text-align:center;padding-top:10px}
-#rev h1{font-size:clamp(34px,8vw,48px)}
-#rev .sub{opacity:.9;margin:6px 0 0}
-.stage{position:relative;height:300px;display:grid;place-items:center;margin:10px 0}
-.gift{position:relative;width:180px;height:170px;background:none;padding:0;border-radius:0;cursor:pointer}
-.gift .box{position:absolute;bottom:0;left:10px;width:160px;height:120px;background:var(--gold);border-radius:8px;box-shadow:inset 0 -12px 0 rgba(0,0,0,.12)}
-.gift .lid{position:absolute;bottom:112px;left:0;width:180px;height:38px;background:#ffd76e;border-radius:8px;transition:transform .9s cubic-bezier(.3,1.6,.5,1),opacity .9s}
-.gift .rb{position:absolute;left:50%;width:26px;margin-left:-13px;background:#c4142f;top:0;bottom:0}
-.gift .tag{position:absolute;left:50%;bottom:16px;transform:translateX(-50%) rotate(-4deg);background:#fff;color:#6d0f1e;font-weight:800;font-size:13px;padding:3px 10px;border-radius:6px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 rgba(0,0,0,.15)}
-.gift .badge{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 3px 0 rgba(0,0,0,.15);object-fit:contain}
-.toplogo{display:block;width:72px;height:72px;object-fit:contain;background:#fff;border-radius:16px;padding:6px;margin:0 auto 10px}
-.gift .bow{position:absolute;top:-34px;left:50%;width:80px;margin-left:-40px;height:38px}
-.gift .bow::before,.gift .bow::after{content:"";position:absolute;bottom:0;width:38px;height:34px;border:9px solid #c4142f;border-radius:50% 50% 10% 50%}
+#rev{text-align:center;padding-top:14px}
+#rev h1{font-size:clamp(36px,9vw,52px)}
+#rev .sub{color:var(--mut);margin:10px auto 0;max-width:28em}
+.stage{position:relative;height:310px;display:grid;place-items:center;margin:8px 0}
+.gift{position:relative;width:180px;height:170px;background:none;padding:0;border-radius:0;cursor:pointer;min-height:0}
+.gift .box{position:absolute;bottom:0;left:10px;width:160px;height:118px;background:var(--red);border:2.5px solid var(--ink);border-radius:10px}
+.gift .lid{position:absolute;bottom:108px;left:0;width:180px;height:40px;background:var(--red);border:2.5px solid var(--ink);border-radius:9px;transition:transform .9s cubic-bezier(.3,1.6,.5,1),opacity .9s}
+.gift .rb{position:absolute;left:50%;width:24px;margin-left:-12px;background:var(--paper);border-left:2.5px solid var(--ink);border-right:2.5px solid var(--ink);top:0;bottom:0}
+.gift .badge{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:6px;object-fit:contain}
+.toplogo{display:block;width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin:0 auto 12px}
+.gift .bow{position:absolute;top:-36px;left:50%;width:84px;margin-left:-42px;height:40px}
+.gift .bow::before,.gift .bow::after{content:"";position:absolute;bottom:0;width:40px;height:34px;background:var(--paper);border:2.5px solid var(--ink);border-radius:50% 50% 10% 50%}
 .gift .bow::before{left:0;transform:rotate(-20deg)}.gift .bow::after{right:0;transform:scaleX(-1) rotate(-20deg)}
-.gift.idle{animation:wob 1.8s ease-in-out infinite}
-@keyframes wob{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-6deg)}82%{transform:rotate(6deg)}88%{transform:rotate(-4deg)}94%{transform:rotate(3deg)}}
+.gift.idle{animation:wob 2.2s ease-in-out infinite}
+@keyframes wob{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-5deg)}82%{transform:rotate(5deg)}88%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
 .gift.shake{animation:shk .6s ease-in-out}
 @keyframes shk{20%{transform:translateX(-10px) rotate(-6deg)}40%{transform:translateX(10px) rotate(6deg)}60%{transform:translateX(-8px) rotate(-4deg)}80%{transform:translateX(6px) rotate(3deg)}}
 .gift.open .lid{transform:translate(70px,-160px) rotate(40deg);opacity:0}
 .gift.open .box{animation:sink .8s .3s forwards}
 @keyframes sink{to{transform:translateY(40px) scale(.9);opacity:0}}
-.tap{margin:0;font-weight:800;color:var(--gold)}
-.name{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:6px;opacity:0;transform:scale(.4);transition:opacity .6s .5s,transform .8s .5s cubic-bezier(.2,1.6,.4,1)}
+.tap{margin:0;color:var(--mut);font-size:15px}
+.name{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:8px;opacity:0;transform:scale(.5);transition:opacity .6s .5s,transform .8s .5s cubic-bezier(.2,1.5,.4,1)}
 .name.show{opacity:1;transform:scale(1)}
-.name small{font-weight:800;font-size:17px;opacity:.9}
-.name strong{font-family:"Lilita One",system-ui;font-weight:400;font-size:clamp(44px,13vw,76px);line-height:1;color:var(--gold);text-shadow:0 4px 0 var(--deep);overflow-wrap:anywhere;padding:0 10px}
-.info{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:6px}
-.info span{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-weight:700}
-.hideBtn{background:transparent;color:#fff;text-decoration:underline;margin-top:16px;font-weight:700}
-.bad{background:var(--panel);color:var(--pink);border-radius:18px;padding:20px;margin-top:20px}
+.name small{font-size:16px;color:var(--mut)}
+.name strong{font-family:var(--serif);font-weight:500;font-size:clamp(48px,14vw,84px);line-height:1;color:var(--red);overflow-wrap:anywhere;padding:0 10px;letter-spacing:-.02em}
+.info{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.info span{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.hideBtn{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px;margin-top:14px}
+.bad{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:18px;padding:20px;margin-top:20px}
 canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 </style>
 <section id="rev" hidden>
   <img class="toplogo" id="toplogo" alt="" hidden>
   <h1 id="hi">¡Hola!</h1>
-  <p class="sub" id="sub">Tu amigo secreto te espera dentro del regalo. Que nadie esté mirando tu pantalla 👀</p>
+  <p class="sub" id="sub">Tu amigo secreto te espera dentro del regalo. Ábrelo cuando nadie esté mirando tu pantalla.</p>
   <div class="stage">
     <button class="gift idle" id="gift" type="button" aria-label="Abrir el regalo">
       <span class="box"><span class="rb"></span><img class="badge" id="badge" alt="" hidden></span>
@@ -248,32 +255,33 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 </section>
 
 <style>
-.dlg{position:fixed;inset:0;z-index:10;background:rgba(20,0,5,.6);display:grid;place-items:center;padding:16px}
+.dlg{position:fixed;inset:0;z-index:10;background:rgba(28,25,23,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .dlg .card{max-width:380px;width:100%;text-align:center}
-.dlg h2{font-size:26px;color:var(--pink)}
+.dlg h2{font-size:26px}
 .dlg p{margin:10px 0 18px}
 .dlg .btns{display:grid;gap:8px}
 </style>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="card"><h2 id="dlgT">¿Estás seguro?</h2><p id="dlgM"></p>
-  <div class="btns"><button class="main" id="dlgYes" type="button" style="background:#c0182f">Sí, eliminar</button><button class="ghost" id="dlgNo" type="button">Cancelar</button></div></div>
+  <div class="btns"><button class="main" id="dlgYes" type="button">Sí, eliminar</button><button class="ghost" id="dlgNo" type="button">Cancelar</button></div></div>
 </div>
 <style>
-.dshow{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 45%,#b01d33,#5a0a17 70%);display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center}
-.dshow .chip{position:absolute;left:50%;top:44%;background:#fff;color:#6d0f1e;font-weight:800;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.25);transform:translate(-50%,-50%);transition:transform 1s cubic-bezier(.5,0,.3,1),opacity .4s}
-.dshow .big{position:absolute;left:calc(50% - 75px);top:calc(44% - 70px);width:150px;height:140px;transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.dshow{position:fixed;inset:0;z-index:20;background:var(--paper);display:grid;place-items:center;overflow:hidden;color:var(--ink);text-align:center}
+.dshow .chip{position:absolute;left:50%;top:42%;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:8px 18px;white-space:nowrap;font-weight:500;box-shadow:0 8px 20px -10px rgba(60,40,20,.35);transform:translate(-50%,-50%);transition:transform 1s cubic-bezier(.5,0,.3,1),opacity .4s}
+.dshow .big{position:absolute;left:calc(50% - 75px);top:calc(42% - 70px);width:150px;height:140px;transform:scale(.6);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .3s}
 .dshow .big.in{opacity:1;transform:scale(1)}
-.dshow .big .bx{position:absolute;bottom:0;left:8px;width:134px;height:100px;background:var(--gold);border-radius:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.12)}
-.dshow .big .ld{position:absolute;bottom:92px;left:0;width:150px;height:32px;background:#ffd76e;border-radius:8px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
-.dshow .big .rb{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#c4142f}
+.dshow .big .bx{position:absolute;bottom:0;left:8px;width:134px;height:98px;background:var(--red);border:2.5px solid var(--ink);border-radius:9px}
+.dshow .big .ld{position:absolute;bottom:90px;left:0;width:150px;height:34px;background:var(--red);border:2.5px solid var(--ink);border-radius:8px;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+.dshow .big .rb{position:absolute;left:50%;top:0;bottom:0;width:20px;margin-left:-10px;background:var(--paper);border-left:2.5px solid var(--ink);border-right:2.5px solid var(--ink)}
 .dshow .big.shk{animation:shk .5s ease-in-out 2}
 .dshow .big.pop .ld{transform:translate(50px,-130px) rotate(35deg);opacity:0}
-.dshow .msg{position:absolute;left:0;right:0;top:66%;padding:0 20px}
-.dshow .msg h2{font-size:clamp(30px,8vw,44px);color:var(--gold);text-shadow:0 3px 0 #3c0710}
-.dshow .msg p{margin:8px 0 0;font-weight:700;opacity:.9}
+.dshow .msg{position:absolute;left:0;right:0;top:64%;padding:0 20px}
+.dshow .msg h2{font-size:clamp(32px,8vw,46px)}
+.dshow .msg p{margin:10px 0 0;color:var(--mut)}
 .dshow .stars{position:absolute;inset:0;pointer-events:none}
-.dshow .star{position:absolute;width:10px;height:10px;background:var(--gold);border-radius:2px;transform:rotate(45deg);animation:tw 1.6s ease-in-out infinite}
-@keyframes tw{50%{opacity:.2;transform:rotate(45deg) scale(.5)}}
+.dshow .star{position:absolute;width:14px;height:14px;background:var(--red);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tw 1.8s ease-in-out infinite}
+.dshow .star:nth-child(3n){background:var(--gold)}.dshow .star:nth-child(4n){background:var(--ink);width:10px;height:10px}
+@keyframes tw{50%{opacity:.15;transform:scale(.5) rotate(45deg)}}
 </style>
 <div class="dshow" id="drawShow" hidden aria-live="polite">
   <div class="stars" id="stars"></div>
@@ -281,9 +289,9 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
   <div class="big" id="big"><span class="bx"><span class="rb"></span></span><span class="ld"><span class="rb"></span></span></div>
   <div class="msg"><h2 id="showT">Mezclando nombres…</h2><p id="showP"></p></div>
 </div>
-<section id="loading" style="text-align:center;padding-top:30vh;font-weight:800">Cargando…</section>
+<section id="loading" style="text-align:center;padding-top:30vh;color:var(--mut)">Cargando…</section>
 </main>
 <canvas id="cf"></canvas>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

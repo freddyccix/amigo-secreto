@@ -1,4 +1,4 @@
-/* Amigo secreto v1.0.0 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.1.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -11,6 +11,13 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rand = n => crypto.getRandomValues(new Uint8Array(n));
 
+const svg = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  money: svg('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .8 3.2 2.5 3.5 5.2"/>'),
+  ban: svg('<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>')
+};
 /* ---------- enlaces ---------- */
 function encode(parts) {
   const data = enc.encode(parts.join(SEP));
@@ -48,7 +55,7 @@ function reveal(code) {
   document.title = "Amigo secreto de " + giver;
   $("hi").textContent = `¡Hola, ${giver}!`;
   $("who").textContent = receiver;
-  $("info").innerHTML = [budget && `💰 ${esc(budget)}`, date && `📅 ${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
+  $("info").innerHTML = [budget && `${IC.money}${esc(budget)}`, date && `${IC.cal}${esc(date)}`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
 }
 $("gift").addEventListener("click", () => {
   if (opened) return;
@@ -60,7 +67,7 @@ $("gift").addEventListener("click", () => {
     g.classList.remove("shake"); g.classList.add("open");
     $("nm").classList.add("show"); $("tap").hidden = true;
     $("info").hidden = false; $("hideBtn").hidden = false;
-    $("sub").textContent = "¡Shh! 🤫 Guárdalo en secreto hasta el día del intercambio y prepara un regalo que le saque una sonrisa.";
+    $("sub").textContent = "¡Shh! Guárdalo en secreto hasta el día del intercambio y prepara un regalo que le saque una sonrisa.";
     confetti();
   }, 650);
 });
@@ -75,7 +82,7 @@ function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const d = devicePixelRatio;
   cv.width = innerWidth * d; cv.height = innerHeight * d;
-  const cols = ["#f6c445", "#ffffff", "#ff5a6e", "#7fd8ff", "#25d366"];
+  const cols = ["#C41E3A", "#D9A441", "#2E5E4E", "#1F1B17", "#F2B8B5"];
   bits = Array.from({ length: 160 }, () => ({
     x: cv.width / 2, y: cv.height * .45, vx: (Math.random() - .5) * 22 * d, vy: (-Math.random() * 20 - 6) * d,
     r: Math.random() * Math.PI, vr: (Math.random() - .5) * .4, w: (6 + Math.random() * 6) * d, c: cols[Math.random() * cols.length | 0]
@@ -231,7 +238,7 @@ function renderHome() {
   const rows = all(`SELECT d.*, COUNT(p.id) n, SUM(p.sent) s FROM draws d LEFT JOIN participants p ON p.draw_id=d.id GROUP BY d.id ORDER BY d.id DESC`);
   $("empty").hidden = rows.length > 0;
   $("draws").innerHTML = rows.map(r => `<li><button class="item" type="button" data-open="${r.id}">
-    ${r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="">` : `<span class="ph">🎁</span>`}
+    ${r.logo ? `<img class="logo" src="${esc(r.logo)}" alt="">` : `<span class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9c-1.5-4-6-5-6-2.5S10 9 12 9zm0 0c1.5-4 6-5 6-2.5S14 9 12 9z"/></svg></span>`}
     <span><b>${esc(r.title || "Sorteo sin nombre")}</b><small>${r.n} participantes · ${r.s || 0} enlaces enviados${r.date ? " · " + esc(r.date) : ""}</small></span></button></li>`).join("");
 }
 $("draws").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open); });
@@ -409,7 +416,7 @@ function openDetail(id) {
   const ps = all("SELECT * FROM participants WHERE draw_id=? ORDER BY id", [id]);
   const nEx = all("SELECT (SELECT COUNT(*) FROM couples WHERE draw_id=?)+(SELECT COUNT(*) FROM exceptions WHERE draw_id=?) n", [id, id])[0].n;
   $("dHead").innerHTML = `${d.logo ? `<img class="logo" src="${esc(d.logo)}" alt="">` : ""}<div><h2>${esc(d.title || "Sorteo sin nombre")}</h2>
-    <div class="meta">${[d.budget && "💰 " + esc(d.budget), d.date && "📅 " + esc(d.date), `👥 ${ps.length}`, nEx && `🚫 ${nEx} excepci${nEx > 1 ? "ones" : "ón"}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
+    <div class="meta">${[d.budget && IC.money + esc(d.budget), d.date && IC.cal + esc(d.date), `${IC.users}${ps.length}`, nEx && `${IC.ban}${nEx} excepci${nEx > 1 ? "ones" : "ón"}`].filter(Boolean).map(s => `<span>${s}</span>`).join("")}</div></div>`;
   const others = ps.filter(p => p.name !== d.me), sent = others.filter(p => p.sent).length;
   $("dProg").style.width = (others.length ? sent / others.length * 100 : 0) + "%";
   $("dCount").textContent = `${sent} de ${others.length} enlaces enviados`;
