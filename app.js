@@ -302,14 +302,34 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+/* Una sola cadena: A → B → C → … → A. Nadie se regala a sí mismo ni hay parejas cerradas. */
 function assign(names, banned) {
+  const ok = (g, r) => g !== r && !banned.has(g + SEP + r);
+  const n = names.length;
+  for (let t = 0; t < 200; t++) {
+    const order = shuffle([...names]), path = [order[0]], used = new Set(path);
+    let steps = 0;
+    const go = () => {
+      if (++steps > 20000) return false;
+      if (path.length === n) return ok(path[n - 1], path[0]);
+      for (const r of shuffle(order.filter(x => !used.has(x)))) {
+        if (!ok(path[path.length - 1], r)) continue;
+        path.push(r); used.add(r);
+        if (go()) return true;
+        path.pop(); used.delete(r);
+      }
+      return false;
+    };
+    if (go()) return new Map(path.map((g, i) => [g, path[(i + 1) % n]]));
+  }
+  /* Si las excepciones impiden una sola cadena: varias cadenas, pero sin parejas cerradas. */
   for (let t = 0; t < 200; t++) {
     const givers = shuffle([...names]), used = new Set(), res = new Map();
     const go = i => {
-      if (i === givers.length) return true;
+      if (i === n) return true;
       const g = givers[i];
       for (const r of shuffle([...names])) {
-        if (r === g || used.has(r) || banned.has(g + SEP + r)) continue;
+        if (!ok(g, r) || used.has(r) || res.get(r) === g) continue;
         used.add(r); res.set(g, r);
         if (go(i + 1)) return true;
         used.delete(r); res.delete(g);
