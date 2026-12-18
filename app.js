@@ -1,4 +1,4 @@
-/* Amigo secreto v1.4.7 — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.5.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -36,7 +36,13 @@ function decode(full) {
   } catch { return null; }
 }
 const linkFor = code => BASE + "#" + code;
-const logoOf = full => { const l = full.split(".")[1]; return l && /^[A-Za-z0-9_-]+$/.test(l) ? "data:image/jpeg;base64," + l.replace(/-/g, "+").replace(/_/g, "/") : ""; };
+const MIME = { j: "jpeg", p: "png", w: "webp" };
+const logoOf = full => {
+  let l = full.split(".")[1]; if (!l) return null;
+  let t = "j"; const m = l.match(/^([jpw])~(.*)$/); if (m) { t = m[1]; l = m[2]; }
+  if (!/^[A-Za-z0-9_-]+$/.test(l)) return null;
+  return { src: `data:image/${MIME[t]};base64,` + l.replace(/-/g, "+").replace(/_/g, "/"), clear: t !== "j" };
+};
 
 /* ---------- vistas ---------- */
 const VIEWS = ["lock", "home", "edit", "detail", "rev", "loading"];
@@ -49,9 +55,15 @@ function reveal(code) {
   show("rev");
   const p = decode(code);
   if (!p) { $("bad").hidden = false; $("gift").hidden = true; $("tap").hidden = true; return; }
-  const [giver, receiver, budget, date, logo] = p;
+  const [giver, receiver, budget, date, logo, where = "gt"] = p;
   const inLink = logoOf(code);
-  if (inLink || (logo && /^[a-z0-9-]+$/.test(logo))) { const src = inLink || `logos/${logo}.png`; $("badge").src = src; $("badge").hidden = false; $("toplogo").src = src; $("toplogo").hidden = false; $("badge").onerror = $("toplogo").onerror = e => e.target.hidden = true; }
+  if (inLink || (logo && /^[a-z0-9-]+$/.test(logo))) {
+    const src = inLink ? inLink.src : `logos/${logo}.png`, clear = inLink ? inLink.clear : true;
+    if (where.includes("g")) { $("badge").src = src; $("badge").hidden = false; $("badge").classList.toggle("clear", clear); }
+    if (where.includes("t")) { $("toplogo").src = src; $("toplogo").hidden = false; $("toplogo").classList.toggle("clear", clear); }
+    if (where.includes("b")) { $("wm").style.backgroundImage = `url("${src}")`; $("wm").hidden = false; }
+    $("badge").onerror = $("toplogo").onerror = e => e.target.hidden = true;
+  }
   document.title = "Amigo secreto de " + giver;
   $("hi").textContent = `¡Hola, ${giver}!`;
   $("who").textContent = receiver;
@@ -318,23 +330,39 @@ async function loadLogos() {
   $("logoSel").innerHTML = '<option value="">Sin logo</option>' + LOGOS.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
 }
 let uploaded = "", linkLogo = "";
-function tiny(img, px, q) {
+const b64url = d => d.split(",")[1].replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function hasAlpha(img) {
+  const c = document.createElement("canvas"), k = Math.min(1, 64 / Math.max(img.width, img.height));
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+  return false;
+}
+function tiny(img, px, q, alpha) {
   const k = Math.min(1, px / Math.max(img.width, img.height)), c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", q).split(",")[1].replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const g = c.getContext("2d");
+  if (!alpha) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+  g.drawImage(img, 0, 0, c.width, c.height);
+  if (!alpha) return "j~" + b64url(c.toDataURL("image/jpeg", q));
+  const w = c.toDataURL("image/webp", q);
+  return w.startsWith("data:image/webp") ? "w~" + b64url(w) : "p~" + b64url(c.toDataURL("image/png"));
 }
-function showLogo() { const src = uploaded || ($("logoSel").value ? `logos/${$("logoSel").value}.png` : ""); logoData = src; $("logoPrev").src = src; $("logoPrev").hidden = !src; $("logoPh").hidden = !!src; }
+function showLogo() { $("logoWhere").hidden = !(uploaded || $("logoSel").value); const src = uploaded || ($("logoSel").value ? `logos/${$("logoSel").value}.png` : ""); logoData = src; $("logoPrev").src = src; $("logoPrev").hidden = !src; $("logoPh").hidden = !!src; }
 $("logoSel").addEventListener("change", showLogo);
 $("logo").addEventListener("change", () => {
-  const file = $("logo").files[0]; if (!file) { uploaded = ""; linkLogo = ""; return showLogo(); }
+  const file = $("logo").files[0]; if (!file) { uploaded = ""; linkLogo = ""; $("logoWhere").hidden = !$("logoSel").value; return showLogo(); }
   const img = new Image();
   img.onload = () => {
     const k = Math.min(1, 192 / Math.max(img.width, img.height)), c = document.createElement("canvas");
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     uploaded = c.toDataURL("image/png");
-    linkLogo = tiny(img, 80, .7); if (linkLogo.length > 3000) linkLogo = tiny(img, 64, .55); if (linkLogo.length > 3000) linkLogo = tiny(img, 48, .5);
+    const a = hasAlpha(img), max = a ? 6000 : 3000;
+    linkLogo = tiny(img, 96, .75, a);
+    for (const [px, q] of [[80, .7], [64, .6], [48, .5], [40, .5]]) { if (linkLogo.length <= max) break; linkLogo = tiny(img, px, q, a); }
+    $("logoWhere").hidden = false;
     URL.revokeObjectURL(img.src); showLogo();
   };
   img.src = URL.createObjectURL(file);
@@ -369,7 +397,7 @@ $("exList").addEventListener("click", e => { const b = e.target.closest("[data-r
 $("names").addEventListener("input", () => { fillMe(); fillEx(); });
 $("iam").addEventListener("change", () => { $("meBox").hidden = !$("iam").checked; fillMe(); });
 $("newBtn").onclick = () => {
-  $("f").reset(); logoData = ""; uploaded = ""; linkLogo = ""; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
+  $("f").reset(); logoData = ""; uploaded = ""; linkLogo = ""; $("logoWhere").hidden = true; $("logoPrev").hidden = true; $("logoPh").hidden = false; $("meBox").hidden = true; $("err").hidden = true;
   EXC = []; fillEx(); loadLogos(); show("edit");
 };
 function shuffle(a) {
@@ -433,11 +461,12 @@ $("f").addEventListener("submit", async e => {
   const res = assign(names, banned);
   if (!res) return fail("Con esas excepciones no hay forma de sortear. Agrega participantes o quita alguna excepción.");
   const title = $("title").value.trim(), budget = $("budget").value.trim(), date = $("date").value.trim();
+  const where = ["g", "t", "b"].filter(k => $("lw_" + k).checked).join("") || "-";
   db.run("BEGIN");
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
   ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
-  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value]) + (linkLogo ? "." + linkLogo : "")]));
+  names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value, where]) + (linkLogo ? "." + linkLogo : "")]));
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
   await persist();
@@ -546,9 +575,9 @@ $("redoBtn").onclick = async () => {
   all("SELECT a,b FROM couples WHERE draw_id=?", [id]).forEach(x => { banned.add(x.a + SEP + x.b); banned.add(x.b + SEP + x.a); });
   const names = ps.map(p => p.name), res = assign(names, banned);
   if (!res) return;
-  const first = ps[0].code, logoPart = first.split(".")[1] || "", siteLogo = decode(first)?.[4] || "";
+  const first = ps[0].code, logoPart = first.split(".")[1] || "", fp = decode(first) || [], siteLogo = fp[4] || "", where = fp[5] || "gt";
   db.run("BEGIN");
-  ps.forEach(p => db.run("UPDATE participants SET code=? WHERE id=?", [encode([p.name, res.get(p.name), d.budget || "", d.date || "", siteLogo]) + (logoPart ? "." + logoPart : ""), p.id]));
+  ps.forEach(p => db.run("UPDATE participants SET code=? WHERE id=?", [encode([p.name, res.get(p.name), d.budget || "", d.date || "", siteLogo, where]) + (logoPart ? "." + logoPart : ""), p.id]));
   db.run("COMMIT");
   await persist();
   await drawShow(names);
@@ -593,7 +622,7 @@ $("impFile").addEventListener("change", async () => {
 });
 
 /* ---------- modo claro / oscuro ---------- */
-const APP_VERSION = "1.4.7";
+const APP_VERSION = "1.5.0";
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
