@@ -1,4 +1,4 @@
-const C = "amigo-secreto-v15";
+const C = "amigo-secreto-v1.0.0";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "index.html", "app.js?v=14", "manifest.json", "icon-512.png", "lib/sql-wasm.js", "lib/sql-wasm.wasm"]))); });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {

@@ -1,4 +1,4 @@
-/* Amigo secreto — datos en SQLite (sql.js) guardados en este dispositivo */
+/* Amigo secreto v1.0.0 — datos en SQLite (sql.js) guardados en este dispositivo */
 {
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
