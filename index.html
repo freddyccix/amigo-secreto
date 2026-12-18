@@ -135,7 +135,7 @@ textarea{min-height:150px;resize:vertical}
   </div>
   <p class="foot" id="bakMsg"></p>
   <p class="foot">Tus sorteos quedan guardados en este teléfono. Guarda un respaldo de vez en cuando.</p>
-  <p class="ver">Amigo secreto v1.6.0</p>
+  <p class="ver">Amigo secreto v1.6.1</p>
 </section>
 
 <!-- Nuevo sorteo -->
@@ -148,7 +148,7 @@ textarea{min-height:150px;resize:vertical}
 .chips button{background:transparent;color:var(--red);min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
 #fs{border:0;padding:0;margin:0;min-width:0}#fs:disabled{opacity:.45}
 .lockNote{background:var(--redsoft);border-radius:16px;padding:14px 16px;margin-top:16px}.lockNote p{margin:0 0 10px}
-.acts .gold+.gold{margin-left:8px}
+.acts .grp{display:flex;flex-wrap:wrap;gap:8px}
 .wh{display:flex;flex-wrap:wrap;gap:0 18px}
 .logoPick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logoPick .ph{width:52px;height:52px;border-radius:14px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;flex:none}
@@ -231,7 +231,7 @@ textarea{min-height:150px;resize:vertical}
     <p class="hint" id="dCount"></p>
     <div class="mine" id="dMine" hidden></div>
     <ul class="links" id="dLinks"></ul>
-    <div class="acts"><button class="gold" id="editBtn" type="button">Editar</button><button class="gold" id="redoBtn" type="button" hidden>Volver a sortear</button><button class="danger" id="delBtn" type="button">Eliminar sorteo</button></div>
+    <div class="acts"><span class="grp"><button class="gold" id="editBtn" type="button">Editar</button><button class="gold" id="redoBtn" type="button" hidden>Volver a sortear</button></span><button class="danger" id="delBtn" type="button">Eliminar sorteo</button></div>
     <p class="hint" id="redoHint" hidden>Puedes volver a sortear mientras no hayas enviado ningún enlace.</p>
   </div>
 </section>
@@ -381,6 +381,6 @@ canvas#cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <button class="theme" id="themeBtn" type="button" aria-label="Cambiar a modo oscuro"></button>
 <canvas id="cf"></canvas>
 <script>try{const t=localStorage.getItem("as-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script src="app.js?v=1.6.0"></script>
+<script src="app.js?v=1.6.1"></script>
 </body>
 </html>
