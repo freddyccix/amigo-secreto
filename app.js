@@ -114,11 +114,20 @@ function loadScript(src) { return new Promise((ok, no) => { const s = document.c
 async function openDb(bytes) {
   if (!SQL) { await loadScript("lib/sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => "lib/" + f }); }
   const d = new SQL.Database(bytes || undefined);
-  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA);
+  d.run("PRAGMA foreign_keys=ON;"); d.run(SCHEMA); d.run(CLEAN);
   return d;
 }
 const all = (sql, p = []) => { const st = db.prepare(sql); st.bind(p); const out = []; while (st.step()) out.push(st.getAsObject()); st.free(); return out; };
-async function persist() { await saveBytes(db.export()); }
+async function persist() { const b = db.export(); db.run("PRAGMA foreign_keys=ON;"); await saveBytes(b); }
+const CLEAN = `DELETE FROM participants WHERE draw_id NOT IN (SELECT id FROM draws);
+DELETE FROM couples WHERE draw_id NOT IN (SELECT id FROM draws);
+DELETE FROM exceptions WHERE draw_id NOT IN (SELECT id FROM draws);`;
+function removeDraw(id) {
+  db.run("BEGIN");
+  ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
+  db.run("DELETE FROM draws WHERE id=?", [id]);
+  db.run("COMMIT");
+}
 
 /* migra el sorteo de la versión anterior (sin base de datos) */
 function migrateOld() {
@@ -321,6 +330,7 @@ $("f").addEventListener("submit", async e => {
   db.run("BEGIN");
   db.run("INSERT INTO draws(title,budget,date,me,logo) VALUES(?,?,?,?,?)", [title, budget, date, me, logoData]);
   const id = all("SELECT last_insert_rowid() id")[0].id;
+  ["participants", "couples", "exceptions"].forEach(t => db.run(`DELETE FROM ${t} WHERE draw_id=?`, [id]));
   names.forEach(n => db.run("INSERT INTO participants(draw_id,name,code) VALUES(?,?,?)", [id, n, encode([n, res.get(n), budget, date, $("logoSel").value])]));
   EXC.filter(x => have.has(x.a) && have.has(x.b)).forEach(x => db.run("INSERT INTO exceptions(draw_id,a,b,both) VALUES(?,?,?,?)", [id, x.a, x.b, x.both ? 1 : 0]));
   db.run("COMMIT");
@@ -365,8 +375,17 @@ $("dLinks").addEventListener("click", async e => {
 });
 $("delBtn").onclick = async () => {
   if (!delArmed) { delArmed = true; $("delBtn").textContent = "Toca otra vez para eliminarlo"; return; }
-  db.run("DELETE FROM draws WHERE id=?", [cur]);
+  removeDraw(cur);
   await persist(); renderHome(); show("home");
+};
+
+let allArmed = false;
+$("allBtn").onclick = async () => {
+  if (!allArmed) { allArmed = true; $("allBtn").textContent = "Toca otra vez para borrar todos"; setTimeout(() => { allArmed = false; $("allBtn").textContent = "Eliminar todos los sorteos"; }, 5000); return; }
+  allArmed = false; $("allBtn").textContent = "Eliminar todos los sorteos";
+  db.run("BEGIN"); ["participants", "couples", "exceptions", "draws"].forEach(t => db.run(`DELETE FROM ${t}`)); db.run("COMMIT");
+  await persist(); renderHome();
+  $("bakMsg").textContent = "Se borraron todos los sorteos. Los enlaces que ya enviaste siguen funcionando.";
 };
 
 /* respaldo */
